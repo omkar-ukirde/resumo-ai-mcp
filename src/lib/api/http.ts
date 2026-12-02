@@ -86,6 +86,9 @@ export function handle(handler: (request: Request, ctx: { params: Promise<Record
           return json({ error: { code: error.code, message } }, { status });
         }
       }
+      if (error && typeof error === "object" && "digest" in error && (error as { digest?: string }).digest === "HANGING_PROMISE_REJECTION") {
+        throw error;
+      }
       console.error("[api] unexpected error", error);
       return json({ error: { code: "internal_error", message: "Something went wrong. Please try again." } }, { status: 500 });
     }

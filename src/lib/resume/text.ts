@@ -1,11 +1,15 @@
-import { formatDateRange, type ResumeDocument, type Section } from "./schema";
+import { formatDateRange, type ResumeContent, type ResumeDocument, type Section } from "./schema";
 
 /**
  * ATS-friendly plain-text rendering: reading order top-to-bottom, no columns, no tables.
  * Also the text the ATS keyword engine matches against.
  */
 export function resumeToText(resume: ResumeDocument): string {
-  const { header, sections } = resume.content;
+  return resumeContentToText(resume.content);
+}
+
+export function resumeContentToText(content: ResumeContent): string {
+  const { header, sections } = content;
   const lines: string[] = [];
 
   lines.push(header.name.trim());

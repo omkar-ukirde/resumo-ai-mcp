@@ -1,0 +1,41 @@
+Contact
+priya.nair@example.com
+www.linkedin.com/in/priya-nair-sec (LinkedIn)
+Bengaluru, Karnataka, India
+
+Top Skills
+Application Security
+Penetration Testing
+AWS Security
+
+Certifications
+OSCP - Offensive Security Certified Professional
+AWS Certified Security - Specialty
+
+Priya Nair
+Senior Application Security Engineer
+Bengaluru, Karnataka, India
+
+Summary
+Application Security Engineer with 6 years of experience securing cloud-native web applications, APIs and CI/CD pipelines. Focus on threat modeling, manual penetration testing and developer-friendly remediation.
+
+Experience
+Aegis Cloud Systems
+Senior Application Security Engineer
+Mar 2023 - Present
+Bengaluru, India
+- Led threat modeling and penetration testing across 14 customer-facing microservices and GraphQL APIs.
+- Built automated SAST and dependency scanning gates in GitHub Actions, cutting critical vulnerabilities in release branches by 65%.
+- Mentored 25 backend engineers on OWASP Top 10 and secure OAuth 2.0 patterns.
+
+Northstar FinTech
+Security Engineer
+Jul 2020 - Feb 2023
+Pune, India
+- Performed web, mobile and API security assessments for payment workflows prior to PCI-DSS audits.
+- Developed Python triage scripts that consolidated Burp Suite and Semgrep findings into Jira tickets.
+
+Education
+National Institute of Technology Karnataka
+Bachelor of Technology - BTech, Computer Science
+2016 - 2020

@@ -1,0 +1,23 @@
+DEVON CHEN
+Staff Backend Engineer
+devon.chen@example.com | +1 415 555 0192 | Seattle, WA | https://devonchen.dev
+
+SUMMARY
+Backend engineer specializing in distributed PostgreSQL workloads, event pipelines and low-latency Go and TypeScript APIs.
+
+EXPERIENCE
+Harborline Logistics — Staff Software Engineer (Jan 2022 – Present)
+- Designed an idempotent shipment tracking pipeline processing 180k events per minute on Kafka and Postgres.
+- Reduced p99 API latency from 420ms to 85ms by eliminating N+1 queries and introducing read replicas.
+- Responsible for mentoring junior developers and helping to review architecture RFCs.
+
+Brightleaf Commerce — Software Engineer (Jun 2018 – Dec 2021)
+- Worked on the checkout service in TypeScript and Node.js serving 40k daily orders.
+- Built automated reconciliation jobs that caught billing drift within 15 minutes.
+
+SKILLS
+Languages: Go, TypeScript, SQL, Python
+Infrastructure: PostgreSQL, Kafka, Docker, Kubernetes, AWS
+
+EDUCATION
+University of Washington — B.S. Computer Science (2014 – 2018)

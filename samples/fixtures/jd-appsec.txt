@@ -1,0 +1,17 @@
+Role: Staff Application Security Engineer
+Company: Veridian Payments
+
+About the role:
+Veridian Payments is hiring a Staff Application Security Engineer to own product security across our payment APIs and cloud infrastructure.
+
+What you will do:
+- Lead threat modeling and manual penetration testing of REST and GraphQL APIs.
+- Build and maintain CI/CD security automation (SAST, SCA, container scanning) in GitHub Actions.
+- Partner with engineering teams on OAuth 2.0, mTLS, and OWASP API Security remediation.
+- Support SOC 2 Type II and PCI-DSS security readiness.
+
+Requirements:
+- 5+ years in Application Security, Product Security, or Penetration Testing.
+- Strong hands-on experience with Burp Suite, Semgrep, Python, and AWS security controls.
+- Relevant certifications such as OSCP or AWS Security Specialty are a plus.
+- Clear written communication with software engineers and leadership.

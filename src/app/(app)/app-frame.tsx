@@ -6,19 +6,19 @@ import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import type { SessionUser } from "@/lib/auth-server";
 
-const NAV = [
-  { href: "/dashboard", label: "Resumes" },
-];
-
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function NavLinks({ className }: { className?: string }) {
+function NavLinks({ role, className }: { role: SessionUser["role"]; className?: string }) {
   const pathname = usePathname();
+  const items = [
+    { href: "/dashboard", label: "Resumes" },
+    ...(role === "ADMIN" ? [{ href: "/admin", label: "AI Gateway" }] : []),
+  ];
   return (
     <nav aria-label="Main" className={className}>
-      {NAV.map((item) => {
+      {items.map((item) => {
         const active = isActive(pathname, item.href);
         return (
           <Link
@@ -125,7 +125,7 @@ export function AppFrame({ user, children }: { user: SessionUser; children: Reac
           Resumo
         </Link>
         <div className="mt-7">
-          <NavLinks className="flex flex-col gap-1" />
+          <NavLinks role={user.role} className="flex flex-col gap-1" />
         </div>
         <div className="mt-auto border-t border-line pt-3">
           <AccountMenu user={user} />
@@ -138,7 +138,7 @@ export function AppFrame({ user, children }: { user: SessionUser; children: Reac
             Resumo
           </Link>
           <div className="flex items-center gap-1">
-            <NavLinks className="flex items-center gap-1 [&>a]:px-2.5 [&>a]:py-1.5 [&>a]:text-sm" />
+            <NavLinks role={user.role} className="flex items-center gap-1 [&>a]:px-2.5 [&>a]:py-1.5 [&>a]:text-sm" />
             <AccountMenu user={user} />
           </div>
         </header>
