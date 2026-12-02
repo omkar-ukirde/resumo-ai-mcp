@@ -162,3 +162,51 @@ export function updateItemField(store: ResumeStore, sectionId: string, itemId: s
     if (item) item[key] = value;
   });
 }
+
+/** Appends a skill tag to the first visible Skills section (creating one if absent). */
+export function addSkillTag(store: ResumeStore, skill: string) {
+  const clean = skill.trim();
+  if (!clean) return;
+  edit(store, (d) => {
+    let skillsSection = d.content.sections.find((s): s is Extract<typeof s, { type: "skills" }> => s.type === "skills");
+    if (!skillsSection) {
+      const created = createSection("skills");
+      if (created.type !== "skills") return;
+      d.content.sections.push(created);
+      skillsSection = d.content.sections[d.content.sections.length - 1] as Extract<typeof created, { type: "skills" }>;
+    }
+    if (skillsSection.items.length === 0) {
+      const item = createItem("skills");
+      if ("skills" in item) skillsSection.items.push(item);
+    }
+    const target = skillsSection.items[0];
+    if (target && !target.skills.some((s) => s.toLowerCase() === clean.toLowerCase())) {
+      target.skills.push(clean);
+    }
+  });
+}
+
+/** Applies a single indexed bullet or summary suggestion from the AI tailor task. */
+export function applyTailorSuggestion(
+  store: ResumeStore,
+  suggestion: { sectionIndex: number; itemIndex: number; kind: "bullet" | "summary"; bulletIndex: number; suggested: string },
+): boolean {
+  let applied = false;
+  edit(store, (d) => {
+    const section = d.content.sections[suggestion.sectionIndex];
+    if (!section) return;
+    if (suggestion.kind === "summary" && section.type === "summary" && section.items[0]) {
+      section.items[0].text = suggestion.suggested;
+      applied = true;
+      return;
+    }
+    if (suggestion.kind === "bullet") {
+      const item = section.items[suggestion.itemIndex] as { bullets?: string[] } | undefined;
+      if (item?.bullets && suggestion.bulletIndex >= 0 && suggestion.bulletIndex < item.bullets.length) {
+        item.bullets[suggestion.bulletIndex] = suggestion.suggested;
+        applied = true;
+      }
+    }
+  });
+  return applied;
+}
