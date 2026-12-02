@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Copy, FileText, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, FileText, MoreHorizontal, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 import { relativeTime } from "@/lib/format/time";
 import { templateName } from "@/components/resume/templates";
@@ -38,10 +38,16 @@ export function ResumeList({ resumes, limit }: Props) {
             {resumes.length === 0 ? "Start from a blank resume, or import one." : `${resumes.length} of ${limit} on the free plan`}
           </p>
         </div>
-        <button type="button" className="btn btn-primary" disabled={pending !== null || resumes.length >= limit} onClick={create}>
-          <Plus size={16} />
-          New resume
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/import" className="btn btn-secondary">
+            <Upload size={15} />
+            Import
+          </Link>
+          <button type="button" className="btn btn-primary" disabled={pending !== null || resumes.length >= limit} onClick={create}>
+            <Plus size={16} />
+            New resume
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -71,10 +77,16 @@ function EmptyState({ onCreate, busy }: { onCreate: () => void; busy: boolean })
       <p className="mx-auto mt-1 max-w-sm text-[14px] text-ink-muted">
         Create a blank resume and fill it in, or import an existing one from LinkedIn or a PDF.
       </p>
-      <button type="button" className="btn btn-primary mt-5" disabled={busy} onClick={onCreate}>
-        <Plus size={16} />
-        Create your first resume
-      </button>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={onCreate}>
+          <Plus size={16} />
+          Create your first resume
+        </button>
+        <Link href="/import" className="btn btn-secondary">
+          <Upload size={15} />
+          Import LinkedIn / PDF
+        </Link>
+      </div>
     </div>
   );
 }

@@ -14,6 +14,7 @@ function NavLinks({ role, className }: { role: SessionUser["role"]; className?: 
   const pathname = usePathname();
   const items = [
     { href: "/dashboard", label: "Resumes" },
+    { href: "/import", label: "Import" },
     ...(role === "ADMIN" ? [{ href: "/admin", label: "AI Gateway" }] : []),
   ];
   return (
