@@ -1,0 +1,231 @@
+/*
+ * Resume document styles — print-first. The same markup renders in the live preview
+ * (scaled to fit) and on the print page (real pagination via named @page rules).
+ * Units are pt/mm so what you see is what prints.
+ */
+
+/* Every size × margin combination gets a named page; the print root selects one. */
+@page {
+  size: A4;
+  margin: 12mm 14mm;
+}
+@page a4-narrow {
+  size: A4;
+  margin: 8mm 10mm;
+}
+@page a4-normal {
+  size: A4;
+  margin: 12mm 14mm;
+}
+@page a4-wide {
+  size: A4;
+  margin: 18mm 20mm;
+}
+@page letter-narrow {
+  size: letter;
+  margin: 8mm 10mm;
+}
+@page letter-normal {
+  size: letter;
+  margin: 12mm 14mm;
+}
+@page letter-wide {
+  size: letter;
+  margin: 18mm 20mm;
+}
+
+.rs-print[data-size="a4"][data-margin="narrow"] { page: a4-narrow; }
+.rs-print[data-size="a4"][data-margin="normal"] { page: a4-normal; }
+.rs-print[data-size="a4"][data-margin="wide"] { page: a4-wide; }
+.rs-print[data-size="letter"][data-margin="narrow"] { page: letter-narrow; }
+.rs-print[data-size="letter"][data-margin="normal"] { page: letter-normal; }
+.rs-print[data-size="letter"][data-margin="wide"] { page: letter-wide; }
+
+/* On screen the sheet draws its own margins to mirror the page box. */
+.rs-sheet {
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: 297mm;
+  background: #fff;
+  color: #1b1f23;
+}
+.rs-sheet[data-size="letter"] {
+  width: 216mm;
+  min-height: 279mm;
+}
+.rs-sheet[data-margin="narrow"] { padding: 8mm 10mm; }
+.rs-sheet[data-margin="normal"] { padding: 12mm 14mm; }
+.rs-sheet[data-margin="wide"] { padding: 18mm 20mm; }
+
+.rs-print {
+  color: #1b1f23;
+}
+
+/* On screen the print route looks like a sheet; on paper the @page margin takes over. */
+@media screen {
+  .rs-print {
+    box-sizing: border-box;
+    width: 210mm;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 12mm 14mm;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(21, 24, 26, 0.12);
+  }
+  .rs-print[data-size="letter"] {
+    width: 216mm;
+  }
+  .rs-print[data-margin="narrow"] {
+    padding: 8mm 10mm;
+  }
+  .rs-print[data-margin="wide"] {
+    padding: 18mm 20mm;
+  }
+  body:has(> .rs-print, > main > .rs-print) {
+    background: var(--color-surface-sunk, #eceee9);
+  }
+}
+
+/* ---- Type scale (pt-based so it scales with the font-size setting) ---- */
+.rs-doc {
+  --rs-accent: #0e6b52;
+  --rs-font: "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  --rs-size: 10.5pt;
+  --rs-lh: 1.42;
+  font-family: var(--rs-font);
+  font-size: var(--rs-size);
+  line-height: var(--rs-lh);
+  color: #1b1f23;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.rs-doc[data-font="serif"] {
+  --rs-font: Georgia, "Iowan Old Style", "Times New Roman", serif;
+}
+.rs-doc[data-font-size="sm"] { --rs-size: 9.5pt; }
+.rs-doc[data-font-size="md"] { --rs-size: 10.5pt; }
+.rs-doc[data-font-size="lg"] { --rs-size: 11.5pt; }
+.rs-doc[data-line-height="compact"] { --rs-lh: 1.3; }
+.rs-doc[data-line-height="normal"] { --rs-lh: 1.42; }
+.rs-doc[data-line-height="spacious"] { --rs-lh: 1.58; }
+
+.rs-name {
+  margin: 0;
+  font-size: 2.2em;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+}
+.rs-headline {
+  margin: 0.15em 0 0;
+  font-size: 1.08em;
+  font-weight: 600;
+  color: var(--rs-accent);
+}
+.rs-contact {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92em;
+  color: #3d444b;
+}
+.rs-contact li + li::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: 0.9em;
+  margin: 0 0.55em -0.1em 0.5em;
+  background: #b9bdb6;
+}
+.rs-contact a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rs-section {
+  margin-top: 1.15em;
+}
+.rs-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  margin: 0 0 0.5em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--rs-accent);
+  font-size: 1.08em;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--rs-accent);
+}
+.rs-item {
+  margin-top: 0.7em;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.rs-item:first-child { margin-top: 0; }
+.rs-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1em;
+}
+.rs-item-title {
+  font-weight: 700;
+}
+.rs-item-title .rs-sep { font-weight: 400; color: #555; margin: 0 0.25em; }
+.rs-item-title .rs-sub { font-weight: 600; }
+.rs-item-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1em;
+  margin-top: 0.1em;
+  color: #4a5158;
+}
+.rs-item-dates {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: #3d444b;
+}
+.rs-item-link {
+  color: inherit;
+  text-decoration: none;
+}
+.rs-summary {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.rs-bullets {
+  margin: 0.25em 0 0;
+  padding-left: 1.15em;
+  /* Tailwind's preflight removes list markers; a resume needs them back. */
+  list-style: disc outside;
+}
+.rs-bullets li {
+  margin: 0.1em 0;
+  padding-left: 0.1em;
+  display: list-item;
+}
+.rs-bullets li::marker {
+  color: var(--rs-accent);
+}
+.rs-paragraph { margin: 0.2em 0 0; white-space: pre-wrap; }
+.rs-skills { display: grid; row-gap: 0.35em; margin: 0; padding: 0; list-style: none; }
+.rs-skill-label { font-weight: 700; }
+.rs-skill-label::after { content: ":"; font-weight: 400; margin-left: 0.1em; }
+.rs-skill-list { color: #2f353b; }
+.rs-inline-note { color: #555; }
+.rs-empty {
+  color: #8b938e;
+  font-style: italic;
+}
+
+@media print {
+  html, body { background: #fff !important; }
+  .rs-print { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .rs-sheet { width: auto; min-height: 0; padding: 0; box-shadow: none; }
+  a { color: inherit; text-decoration: none; }
+  .no-print { display: none !important; }
+}

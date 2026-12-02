@@ -1,5 +1,8 @@
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth-server";
+import { listResumes } from "@/lib/resumes/service";
+import { FREE_LIMITS } from "@/lib/limits";
+import { ResumeList } from "./resume-list";
 
 export const metadata = { title: "Your resumes" };
 
@@ -12,11 +15,7 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  await getCurrentUser();
-  return (
-    <div className="mx-auto w-full max-w-5xl px-6 py-8 sm:px-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Your resumes</h1>
-      <p className="mt-1 text-ink-muted">Your resume list will appear here.</p>
-    </div>
-  );
+  const user = await getCurrentUser();
+  const resumes = await listResumes(user.id);
+  return <ResumeList resumes={resumes} limit={FREE_LIMITS.resumes} />;
 }

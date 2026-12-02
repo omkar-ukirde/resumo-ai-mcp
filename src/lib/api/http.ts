@@ -25,6 +25,14 @@ export function json<T>(data: T, init?: ResponseInit) {
   return NextResponse.json(data, init);
 }
 
+/** Rejects oversized bodies early using Content-Length (the body itself is never read). */
+export function assertBodySize(request: Request, maxBytes: number) {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new ApiError(413, "That request is too large.", "payload_too_large");
+  }
+}
+
 /** Parses and validates a JSON body; never echoes more than the validation issues. */
 export async function parseBody<T>(request: Request, schema: { safeParse(v: unknown): { success: true; data: T } | { success: false; error: ZodError } }): Promise<T> {
   let body: unknown;

@@ -1,0 +1,264 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Check, ChevronDown, Download, FileText, Loader2, MonitorSmartphone, Pencil, RefreshCw, TriangleAlert } from "lucide-react";
+import { EditPanel } from "./edit-panel";
+import { PreviewPane } from "./preview-pane";
+import { createResumeStore, setMeta, setTitle } from "./resume-store";
+import { ResumeStoreProvider, useResumeStore, useResumeStoreApi } from "./resume-store-context";
+import { saveNow, useResumeAutosave } from "./autosave";
+import { TEMPLATES } from "@/components/resume/templates";
+import { inputClass } from "./fields";
+import { type ResumeDocument, type TemplateId } from "@/lib/resume/schema";
+
+export function ResumeEditor({ initial }: { initial: ResumeDocument }) {
+  // One store per editor, seeded with the server's document so the first render is complete.
+  const [store] = useState(() => createResumeStore(initial));
+  useResumeAutosave(store);
+
+  const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
+
+  return (
+    <ResumeStoreProvider store={store}>
+      <div className="flex h-dvh flex-col bg-paper">
+        <Toolbar mobileTab={mobileTab} onMobileTab={setMobileTab} />
+        <ConflictBanner />
+        <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
+          <div className={`${mobileTab === "edit" ? "block" : "hidden"} h-full overflow-y-auto lg:block`}>
+            <div className="mx-auto max-w-[520px] p-4">
+              <EditPanel />
+            </div>
+          </div>
+          <div className={`${mobileTab === "preview" ? "block" : "hidden"} min-h-0 border-l border-line max-lg:h-[calc(100dvh-8.5rem)] lg:block`}>
+            <PreviewPane />
+          </div>
+        </div>
+      </div>
+    </ResumeStoreProvider>
+  );
+}
+
+function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; onMobileTab: (t: "edit" | "preview") => void }) {
+  const store = useResumeStoreApi();
+  const title = useResumeStore((s) => s.resume.title);
+  const templateId = useResumeStore((s) => s.resume.templateId);
+  const page = useResumeStore((s) => s.resume.page);
+  const theme = useResumeStore((s) => s.resume.theme);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onPointerDown(e: PointerEvent) {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [menuOpen]);
+
+  async function exportPdf() {
+    await saveNow(store);
+    window.open(`/r/${store.getState().resume.id}/print?auto=1`, "_blank", "noopener");
+  }
+
+  async function exportText() {
+    await saveNow(store);
+    const a = document.createElement("a");
+    a.href = `/api/resumes/${store.getState().resume.id}/text`;
+    a.download = "";
+    a.click();
+  }
+
+  const selectClass = "h-9 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft";
+
+  return (
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-3 py-2.5 sm:px-4">
+      <Link href="/dashboard" className="flex items-center gap-1 rounded-md px-2 py-1.5 text-[13px] font-medium text-ink-muted hover:bg-surface-sunk hover:text-ink">
+        <ArrowLeft size={15} />
+        Resumes
+      </Link>
+
+      <input
+        aria-label="Resume title"
+        className={`${inputClass} w-[180px] border-transparent bg-transparent px-2 text-[15px] font-semibold hover:border-line-strong sm:w-[240px]`}
+        value={title}
+        onChange={(e) => setTitle(store, e.target.value)}
+      />
+
+      <SaveStatus />
+
+      <div className="ml-auto flex items-center gap-2">
+        <div className="hidden items-center gap-2 md:flex" aria-label="Layout settings">
+          <label className="flex items-center gap-1.5">
+            <span className="text-[12px] text-ink-muted">Template</span>
+            <select aria-label="Template" className={selectClass} value={templateId} onChange={(e) => setMeta(store, { templateId: e.target.value as TemplateId })}>
+              {TEMPLATES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5">
+            <span className="text-[12px] text-ink-muted">Font</span>
+            <select
+              aria-label="Font"
+              className={selectClass}
+              value={theme.font}
+              onChange={(e) => setMeta(store, { theme: { ...theme, font: e.target.value as typeof theme.font } })}
+            >
+              <option value="sans">Sans</option>
+              <option value="serif">Serif</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5">
+            <span className="text-[12px] text-ink-muted">Size</span>
+            <select
+              aria-label="Font size"
+              className={selectClass}
+              value={theme.fontSize}
+              onChange={(e) => setMeta(store, { theme: { ...theme, fontSize: e.target.value as typeof theme.fontSize } })}
+            >
+              <option value="sm">Small</option>
+              <option value="md">Medium</option>
+              <option value="lg">Large</option>
+            </select>
+          </label>
+          <select aria-label="Paper size" className={selectClass} value={page.size} onChange={(e) => setMeta(store, { page: { size: e.target.value as typeof page.size } })}>
+            <option value="a4">A4</option>
+            <option value="letter">Letter</option>
+          </select>
+        </div>
+
+        <div ref={menuRef} className="relative">
+          <button type="button" className="btn btn-primary h-9 px-3 text-[13px]" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+            <Download size={15} />
+            Download
+            <ChevronDown size={14} />
+          </button>
+          {menuOpen && (
+            <div role="menu" className="absolute right-0 top-full z-30 mt-1.5 w-56 rounded-card border border-line bg-surface p-1.5 shadow-[0_8px_24px_-8px_rgba(21,24,26,0.25)]">
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-surface-sunk"
+                onClick={() => {
+                  setMenuOpen(false);
+                  void exportPdf();
+                }}
+              >
+                <FileText size={16} className="mt-0.5 text-accent" />
+                <span>
+                  <span className="block text-[14px] font-medium text-ink">PDF</span>
+                  <span className="block text-[12px] text-ink-muted">Opens the print view — choose “Save as PDF”.</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-surface-sunk"
+                onClick={() => {
+                  setMenuOpen(false);
+                  void exportText();
+                }}
+              >
+                <FileText size={16} className="mt-0.5 text-accent" />
+                <span>
+                  <span className="block text-[14px] font-medium text-ink">Plain text (.txt)</span>
+                  <span className="block text-[12px] text-ink-muted">For pasting into application portals.</span>
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex rounded-md border border-line-strong p-0.5 lg:hidden" role="tablist" aria-label="Editor view">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === "edit"}
+            className={`flex items-center gap-1 rounded px-2.5 py-1 text-[13px] font-medium ${mobileTab === "edit" ? "bg-accent-soft text-accent" : "text-ink-muted"}`}
+            onClick={() => onMobileTab("edit")}
+          >
+            <Pencil size={13} />
+            Edit
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === "preview"}
+            className={`flex items-center gap-1 rounded px-2.5 py-1 text-[13px] font-medium ${mobileTab === "preview" ? "bg-accent-soft text-accent" : "text-ink-muted"}`}
+            onClick={() => onMobileTab("preview")}
+          >
+            <MonitorSmartphone size={13} />
+            Preview
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function SaveStatus() {
+  const status = useResumeStore((s) => s.status);
+  const lastSavedAt = useResumeStore((s) => s.lastSavedAt);
+  const store = useResumeStoreApi();
+
+  if (status === "conflict") return null;
+
+  const time = lastSavedAt ? new Date(lastSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
+
+  return (
+    <span className="flex items-center gap-1.5 text-[12px] text-ink-muted" role="status" aria-live="polite">
+      {status === "saving" && (
+        <>
+          <Loader2 size={13} className="animate-spin" />
+          Saving…
+        </>
+      )}
+      {status === "saved" && (
+        <>
+          <Check size={13} className="text-accent" />
+          Saved{time ? ` ${time}` : ""}
+        </>
+      )}
+      {status === "error" && (
+        <>
+          <TriangleAlert size={13} className="text-danger" />
+          Couldn’t save
+          <button type="button" className="ml-1 inline-flex items-center gap-1 font-medium text-accent hover:underline" onClick={() => void saveNow(store)}>
+            <RefreshCw size={12} />
+            Retry
+          </button>
+        </>
+      )}
+    </span>
+  );
+}
+
+function ConflictBanner() {
+  const status = useResumeStore((s) => s.status);
+  const conflictVersion = useResumeStore((s) => s.conflictVersion);
+  const store = useResumeStoreApi();
+
+  if (status !== "conflict") return null;
+
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 border-b border-attention/30 bg-attention-soft px-4 py-2.5 text-[13px] text-attention">
+      <TriangleAlert size={15} />
+      <span className="flex-1">This resume was changed in another tab or device. Your unsaved edits are still here.</span>
+      <button type="button" className="rounded-md border border-attention/40 px-2.5 py-1 font-medium hover:bg-surface" onClick={() => window.location.reload()}>
+        Reload the saved version
+      </button>
+      <button
+        type="button"
+        className="rounded-md bg-attention px-2.5 py-1 font-medium text-white hover:opacity-90"
+        disabled={conflictVersion === null}
+        onClick={() => void saveNow(store, conflictVersion ?? undefined)}
+      >
+        Keep my edits
+      </button>
+    </div>
+  );
+}
