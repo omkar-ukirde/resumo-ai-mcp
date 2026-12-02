@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, ChevronDown, Download, FileText, Loader2, Mail, MonitorSmartphone, Palette, Pencil, RefreshCw, Target, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Download, FileText, Loader2, Mail, MonitorSmartphone, Palette, Pencil, Plug, RefreshCw, Target, TriangleAlert, X } from "lucide-react";
+import { McpConnectCard } from "@/components/mcp/mcp-connect-card";
 import { AtsPanel } from "./ats-panel";
 import { CoverLetterPanel } from "./cover-letter-panel";
 import { EditPanel } from "./edit-panel";
@@ -50,10 +51,12 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
   const [designOpen, setDesignOpen] = useState(false);
   const [coverOpen, setCoverOpen] = useState(false);
   const [atsOpen, setAtsOpen] = useState(false);
+  const [mcpOpen, setMcpOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const designRef = useRef<HTMLDivElement>(null);
   const coverRef = useRef<HTMLDivElement>(null);
   const atsRef = useRef<HTMLDivElement>(null);
+  const mcpRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onPointerDown(e: PointerEvent) {
@@ -61,6 +64,7 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
       if (designOpen && !designRef.current?.contains(e.target as Node)) setDesignOpen(false);
       if (coverOpen && !coverRef.current?.contains(e.target as Node)) setCoverOpen(false);
       if (atsOpen && !atsRef.current?.contains(e.target as Node)) setAtsOpen(false);
+      if (mcpOpen && !mcpRef.current?.contains(e.target as Node)) setMcpOpen(false);
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -68,6 +72,7 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
         setDesignOpen(false);
         setCoverOpen(false);
         setAtsOpen(false);
+        setMcpOpen(false);
       }
     }
     document.addEventListener("pointerdown", onPointerDown);
@@ -76,7 +81,7 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [menuOpen, designOpen, coverOpen, atsOpen]);
+  }, [menuOpen, designOpen, coverOpen, atsOpen, mcpOpen]);
 
   async function exportPdf() {
     await saveNow(store);
@@ -116,6 +121,44 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
       <SaveStatus />
 
       <div className="ml-auto flex items-center gap-2">
+        <div ref={mcpRef} className="relative">
+          <button
+            type="button"
+            className="btn btn-secondary h-9 px-3 text-[13px]"
+            aria-haspopup="dialog"
+            aria-expanded={mcpOpen}
+            onClick={() => {
+              setDesignOpen(false);
+              setMenuOpen(false);
+              setCoverOpen(false);
+              setAtsOpen(false);
+              setMcpOpen((v) => !v);
+            }}
+          >
+            <Plug size={14} />
+            MCP
+          </button>
+          {mcpOpen && (
+            <div
+              role="dialog"
+              aria-label="Connect your AI via MCP"
+              className="absolute right-0 top-full z-30 mt-1.5 max-h-[82vh] w-[min(94vw,540px)] overflow-y-auto rounded-card border border-line bg-surface p-4 shadow-[0_16px_40px_-12px_rgba(21,24,26,0.35)]"
+            >
+              <div className="mb-2 flex justify-end">
+                <button
+                  type="button"
+                  aria-label="Close MCP panel"
+                  className="rounded p-1 text-ink-muted hover:bg-surface-sunk hover:text-ink"
+                  onClick={() => setMcpOpen(false)}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <McpConnectCard compact />
+            </div>
+          )}
+        </div>
+
         <div ref={atsRef} className="relative">
           <button
             type="button"

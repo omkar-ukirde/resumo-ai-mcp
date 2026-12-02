@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { CheckCircle2, Mail, Sparkles } from "lucide-react";
+import { McpConnectCard } from "@/components/mcp/mcp-connect-card";
 import { apiFetch } from "@/lib/api/client";
+import type { McpTokenView } from "@/lib/mcp/tokens";
 
 type Props = {
   user: {
@@ -27,10 +29,11 @@ type Props = {
     latencyMs: number;
     createdAt: string;
   }>;
+  initialMcpTokens: McpTokenView[];
   verifiedParam: string | null;
 };
 
-export function SettingsPanel({ user, usage, recentCalls, verifiedParam }: Props) {
+export function SettingsPanel({ user, usage, recentCalls, initialMcpTokens, verifiedParam }: Props) {
   const [sending, setSending] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
   const [devVerifyUrl, setDevVerifyUrl] = useState<string | null>(null);
@@ -158,6 +161,10 @@ export function SettingsPanel({ user, usage, recentCalls, verifiedParam }: Props
             {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
           </div>
         )}
+      </section>
+
+      <section className="mt-6">
+        <McpConnectCard initialTokens={initialMcpTokens} />
       </section>
 
       <section className="mt-6 rounded-card border border-line bg-surface p-5">

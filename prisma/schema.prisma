@@ -32,8 +32,25 @@ model User {
   sessions  Session[]
   resumes   Resume[]
   aiCalls   AiCallLog[]
+  mcpTokens McpToken[]
 
   @@index([deletedAt])
+}
+
+model McpToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String    @default("MCP client")
+  /// First 12 chars of the raw token ("rsm_xxxxxxxx") for display only
+  prefix     String
+  /// SHA-256 hex digest of the raw token; raw value is never persisted
+  tokenHash  String    @unique
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+
+  @@index([userId, revokedAt])
 }
 
 // ---------------------------------------------------------------------------

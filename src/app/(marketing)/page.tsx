@@ -1,7 +1,12 @@
 import Link from "next/link";
-import { CheckCircle2, FileArchive, FileCheck2, Layers, Sparkles, Target } from "lucide-react";
+import { CheckCircle2, FileArchive, FileCheck2, Layers, Plug, Sparkles, Target } from "lucide-react";
 
 const FEATURES = [
+  {
+    icon: Plug,
+    title: "Bring your own AI via MCP (free)",
+    body: "Connect Claude, Cursor, ZCode, ChatGPT, or any MCP-compatible AI directly to your resumes with full read & write access — never paywall AI editing.",
+  },
   {
     icon: FileArchive,
     title: "LinkedIn & file import",
@@ -25,12 +30,7 @@ const FEATURES = [
   {
     icon: Layers,
     title: "Multi-model fallback gateway",
-    body: "Powered by fast, low-cost small models with automatic provider failover, JSON repair, and circuit breaking — keeping the app nearly free to run.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Zero-watermark PDF & text export",
-    body: "Export crisp A4 or Letter PDFs straight from the print renderer, plus clean plain-text resumes for applicant tracking portals.",
+    body: "Powered by fast, low-cost small models with automatic provider failover, JSON repair, and circuit breaking — keeping built-in AI nearly free to run.",
   },
 ];
 
@@ -85,7 +85,8 @@ export default function MarketingHome() {
                 "All 5 ATS-verified templates & 4 self-hosted fonts",
                 "Unlimited watermark-free PDF & .txt exports",
                 "Unlimited LinkedIn ZIP imports & ATS keyword scores",
-                "20 AI writing & tailoring calls per day",
+                "Free read + write MCP server for Claude, Cursor & any AI",
+                "20 built-in AI writing & tailoring calls per day",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-accent" />

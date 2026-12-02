@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth-server";
 import { prisma } from "@/lib/db";
 import { getUserDailyAiUsage } from "@/lib/ai/usage";
 import { FREE_LIMITS } from "@/lib/limits";
+import { listUserMcpTokens } from "@/lib/mcp/tokens";
 import { SettingsPanel } from "./settings-panel";
 
 export const metadata = { title: "Usage & account" };
@@ -21,7 +22,7 @@ export default function SettingsPage({
 
 async function SettingsContent({ searchParams }: { searchParams: Promise<{ verified?: string }> }) {
   const [user, params] = await Promise.all([getCurrentUser(), searchParams]);
-  const [dbUser, resumeCount, aiUsage, recentCalls] = await Promise.all([
+  const [dbUser, resumeCount, aiUsage, recentCalls, mcpTokens] = await Promise.all([
     prisma.user.findUnique({ where: { id: user.id }, select: { emailVerified: true, createdAt: true } }),
     prisma.resume.count({ where: { userId: user.id, deletedAt: null } }),
     getUserDailyAiUsage(user.id),
@@ -31,6 +32,7 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ verif
       take: 15,
       select: { id: true, task: true, provider: true, model: true, latencyMs: true, createdAt: true },
     }),
+    listUserMcpTokens(user.id),
   ]);
 
   return (
@@ -50,6 +52,7 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ verif
         aiResetAt: aiUsage.resetAt,
       }}
       recentCalls={recentCalls.map((c) => ({ ...c, createdAt: c.createdAt.toISOString() }))}
+      initialMcpTokens={mcpTokens}
       verifiedParam={params.verified ?? null}
     />
   );

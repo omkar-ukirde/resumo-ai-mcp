@@ -33,6 +33,7 @@ Prefer Docker or a hosted Postgres? Set `DATABASE_URL` and skip `db:start`
 | `npm run lint` / `typecheck` / `test` | ESLint, `tsc --noEmit`, Vitest |
 | `npm run e2e` | Playwright end-to-end tests (reuses a running dev server; starts one in CI) |
 | `npm run eval` | AI eval harness (default mock dry-run; pass `-- --live --k=3` to benchmark configured routes) |
+| `npm run mcp` | Local stdio-to-HTTP MCP bridge (`RESUMO_URL` + `RESUMO_MCP_TOKEN`) for stdio-only MCP clients |
 | `npm run check` | typecheck + lint + unit tests in one go |
 | `npm run db:start` / `db:stop` | Start / stop the project-local Postgres |
 | `npm run db:migrate` | Apply migrations (`migrate deploy` — safe everywhere) |
@@ -88,6 +89,7 @@ samples/fixtures/       anonymized golden fixtures for unit tests and evals
 - **AI writing assistant**: Inline summary drafter, per-bullet before/after improver, and grounded cover letter generator — all constrained by facts-only prompts.
 - **ATS check & tailoring**: Instant zero-cost keyword/structure scoring against a pasted job description, plus one-click AI bullet tailoring and honest skill placement suggestions.
 - **AI Gateway (`/admin`)**: Admin-only console to manage providers (OpenAI, Google Gemini, Groq, Anthropic, or OpenAI-compatible such as Ollama / LiteLLM proxy), AES-256-GCM encrypted API keys, per-task fallback chains, live model ping tests, circuit breakers, and cost/latency logs.
+- **Built-in MCP server (`/api/mcp` & `npm run mcp`)**: Full free read + write Model Context Protocol server (Streamable HTTP + optional stdio bridge). Users generate a personal token in `/settings` or the editor's **MCP** button and connect Claude Desktop, Claude Code, Cursor, ZCode, ChatGPT, or any MCP client to list, read, create, edit, design, ATS-score, and export their resumes without waiting for paid AI keys.
 - **SaaS guardrails (`/settings`)**: Free-tier quotas (3 resumes, 20 AI calls/day), sliding-window rate limits, optional Cloudflare Turnstile on signup, email verification, and security headers.
 
 ## Environment
