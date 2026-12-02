@@ -11,7 +11,7 @@ import {
 
 export const DEFAULT_THEME: Theme = {
   accent: "#0e6b52",
-  font: "sans",
+  font: "inter",
   fontSize: "md",
   lineHeight: "normal",
   margin: "normal",

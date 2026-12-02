@@ -48,6 +48,8 @@ function schedule(store: ResumeStore, delay = DEBOUNCE_MS) {
 export async function saveNow(store: ResumeStore, overrideVersion?: number): Promise<boolean> {
   const snapshot = store.getState().resume;
   if (!snapshot) return false;
+  // Nothing unsaved: don't create a pointless history snapshot.
+  if (overrideVersion === undefined && (store.getState().status === "idle" || store.getState().status === "saved")) return true;
 
   store.getState().setStatus("saving");
   try {

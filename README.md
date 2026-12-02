@@ -31,11 +31,29 @@ Prefer Docker or a hosted Postgres? Set `DATABASE_URL` and skip `db:start`
 | --- | --- |
 | `npm run dev` / `build` / `start` | Next.js dev server, production build, production server |
 | `npm run lint` / `typecheck` / `test` | ESLint, `tsc --noEmit`, Vitest |
+| `npm run e2e` | Playwright end-to-end tests (reuses a running dev server; starts one in CI) |
+| `npm run check` | typecheck + lint + unit tests in one go |
 | `npm run db:start` / `db:stop` | Start / stop the project-local Postgres |
 | `npm run db:migrate` | Apply migrations (`migrate deploy` — safe everywhere) |
 | `npm run db:migrate:dev` | Create a migration from schema changes (local only; can reset the DB) |
 | `npm run db:seed` | Upsert the admin account and the default model catalogue |
 | `npm run db:studio` | Prisma Studio |
+
+## Templates and ATS readability
+
+All five templates (Classic, Modern, Band, Compact, Editorial) render the **same semantic
+markup** — a template is only a stylesheet, so reading order never changes. Fonts are
+self-hosted (Fontsource), so every machine prints the same PDF.
+
+`e2e/ats.spec.ts` prints every template to PDF with headless Chromium, extracts the text and
+asserts it is complete and in reading order. Run it after any change to `resume.css`:
+
+```bash
+npm run e2e -- e2e/ats.spec.ts
+```
+
+Positioned elements (`position: relative/absolute`) are painted after in-flow content and
+reorder the text stream for ATS parsers — keep the document free of them.
 
 ## Project layout
 
@@ -48,7 +66,14 @@ src/app/api/            route handlers
 src/lib/auth-server.ts  Data Access Layer — the only place that resolves the current user
 src/lib/db.ts           Prisma client singleton
 src/proxy.ts            optimistic route protection (real authz lives in the DAL)
-src/generated/prisma    generated client (git-ignored; `postinstall` regenerates it)
+src/generated/prisma    generated client (git-ignored; postinstall regenerates it)
+src/lib/resume/         resume schema (single source of truth), text export, field specs
+src/lib/resumes/        resume service (optimistic concurrency, snapshots, limits)
+src/components/resume/  the document renderer, its print-first stylesheet, template registry
+src/components/editor/  editor UI, per-instance store, autosave, design panel
+e2e/                    Playwright tests, including the ATS readability check
+scripts/pdf/            print-to-PDF helpers (headless Chromium + text extraction)
+src/app/api/            route handlers
 ```
 
 ## Environment

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Copy, FileText, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 import { relativeTime } from "@/lib/format/time";
+import { templateName } from "@/components/resume/templates";
 import type { ResumeDocument, ResumePatch } from "@/lib/resume/schema";
 import type { ResumeSummary } from "@/lib/resumes/service";
 
@@ -175,7 +176,7 @@ function ResumeCard({ resume, busy, onPending, onError, onDone }: CardProps) {
       </Link>
 
       <div className="mt-2 flex items-center justify-between">
-        <span className="rounded-md bg-surface-sunk px-1.5 py-0.5 text-[11px] font-medium text-ink-muted">{resume.templateId}</span>
+        <span className="rounded-md bg-surface-sunk px-1.5 py-0.5 text-[11px] font-medium text-ink-muted">{templateName(resume.templateId)}</span>
         <button
           type="button"
           className="rounded-md p-1.5 text-ink-muted hover:bg-surface-sunk hover:text-ink disabled:opacity-50"

@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, Download, FileText, Loader2, MonitorSmartphone, Pencil, RefreshCw, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Check, ChevronDown, Download, FileText, Loader2, MonitorSmartphone, Palette, Pencil, RefreshCw, TriangleAlert } from "lucide-react";
 import { EditPanel } from "./edit-panel";
+import { DesignPanel } from "./design-panel";
 import { PreviewPane } from "./preview-pane";
-import { createResumeStore, setMeta, setTitle } from "./resume-store";
+import { createResumeStore, setTitle } from "./resume-store";
 import { ResumeStoreProvider, useResumeStore, useResumeStoreApi } from "./resume-store-context";
 import { saveNow, useResumeAutosave } from "./autosave";
-import { TEMPLATES } from "@/components/resume/templates";
 import { inputClass } from "./fields";
-import { type ResumeDocument, type TemplateId } from "@/lib/resume/schema";
+import { type ResumeDocument } from "@/lib/resume/schema";
 
 export function ResumeEditor({ initial }: { initial: ResumeDocument }) {
   // One store per editor, seeded with the server's document so the first render is complete.
@@ -41,21 +42,31 @@ export function ResumeEditor({ initial }: { initial: ResumeDocument }) {
 
 function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; onMobileTab: (t: "edit" | "preview") => void }) {
   const store = useResumeStoreApi();
+  const router = useRouter();
   const title = useResumeStore((s) => s.resume.title);
-  const templateId = useResumeStore((s) => s.resume.templateId);
-  const page = useResumeStore((s) => s.resume.page);
-  const theme = useResumeStore((s) => s.resume.theme);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [designOpen, setDesignOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const designRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!menuOpen) return;
     function onPointerDown(e: PointerEvent) {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+      if (menuOpen && !menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+      if (designOpen && !designRef.current?.contains(e.target as Node)) setDesignOpen(false);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setDesignOpen(false);
+      }
     }
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [menuOpen]);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen, designOpen]);
 
   async function exportPdf() {
     await saveNow(store);
@@ -70,11 +81,17 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
     a.click();
   }
 
-  const selectClass = "h-9 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft";
-
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-3 py-2.5 sm:px-4">
-      <Link href="/dashboard" className="flex items-center gap-1 rounded-md px-2 py-1.5 text-[13px] font-medium text-ink-muted hover:bg-surface-sunk hover:text-ink">
+      <Link
+        href="/dashboard"
+        className="flex items-center gap-1 rounded-md px-2 py-1.5 text-[13px] font-medium text-ink-muted hover:bg-surface-sunk hover:text-ink"
+        // Save first: a debounced save would otherwise still be pending when the dashboard reads.
+        onClick={(e) => {
+          e.preventDefault();
+          void saveNow(store).finally(() => router.push("/dashboard"));
+        }}
+      >
         <ArrowLeft size={15} />
         Resumes
       </Link>
@@ -89,46 +106,17 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
       <SaveStatus />
 
       <div className="ml-auto flex items-center gap-2">
-        <div className="hidden items-center gap-2 md:flex" aria-label="Layout settings">
-          <label className="flex items-center gap-1.5">
-            <span className="text-[12px] text-ink-muted">Template</span>
-            <select aria-label="Template" className={selectClass} value={templateId} onChange={(e) => setMeta(store, { templateId: e.target.value as TemplateId })}>
-              {TEMPLATES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-1.5">
-            <span className="text-[12px] text-ink-muted">Font</span>
-            <select
-              aria-label="Font"
-              className={selectClass}
-              value={theme.font}
-              onChange={(e) => setMeta(store, { theme: { ...theme, font: e.target.value as typeof theme.font } })}
-            >
-              <option value="sans">Sans</option>
-              <option value="serif">Serif</option>
-            </select>
-          </label>
-          <label className="flex items-center gap-1.5">
-            <span className="text-[12px] text-ink-muted">Size</span>
-            <select
-              aria-label="Font size"
-              className={selectClass}
-              value={theme.fontSize}
-              onChange={(e) => setMeta(store, { theme: { ...theme, fontSize: e.target.value as typeof theme.fontSize } })}
-            >
-              <option value="sm">Small</option>
-              <option value="md">Medium</option>
-              <option value="lg">Large</option>
-            </select>
-          </label>
-          <select aria-label="Paper size" className={selectClass} value={page.size} onChange={(e) => setMeta(store, { page: { size: e.target.value as typeof page.size } })}>
-            <option value="a4">A4</option>
-            <option value="letter">Letter</option>
-          </select>
+        <div ref={designRef} className="relative">
+          <button type="button" className="btn btn-secondary h-9 px-3 text-[13px]" aria-haspopup="dialog" aria-expanded={designOpen} onClick={() => setDesignOpen((v) => !v)}>
+            <Palette size={15} />
+            Design
+            <ChevronDown size={14} />
+          </button>
+          {designOpen && (
+            <div role="dialog" aria-label="Design" className="absolute right-auto top-full z-30 mt-1.5 w-[min(92vw,460px)] rounded-card border border-line bg-surface shadow-[0_16px_40px_-12px_rgba(21,24,26,0.35)]">
+              <DesignPanel onClose={() => setDesignOpen(false)} />
+            </div>
+          )}
         </div>
 
         <div ref={menuRef} className="relative">

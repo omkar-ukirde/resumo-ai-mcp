@@ -1,3 +1,10 @@
+// Self-hosted so every machine prints the same PDF (no network fonts at build or print time).
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/ibm-plex-sans/wght.css";
+import "@fontsource-variable/source-serif-4/wght.css";
+import "@fontsource-variable/source-serif-4/wght-italic.css";
+import "@fontsource/lato/latin-400.css";
+import "@fontsource/lato/latin-700.css";
 import "./resume.css";
 import { formatDateRange, type DateRange, type ResumeDocument, type Section } from "@/lib/resume/schema";
 
@@ -20,6 +27,7 @@ export function ResumeDocument({ resume }: DocProps) {
   return (
     <div
       className="rs-doc"
+      data-template={resume.templateId}
       data-font={resume.theme.font}
       data-font-size={resume.theme.fontSize}
       data-line-height={resume.theme.lineHeight}

@@ -30,6 +30,13 @@
 }
 
 @layer base {
+  /* Resume font stacks (fonts are imported with the resume document); used by the design panel's font list. */
+  :root {
+    --rs-font-inter: "Inter Variable", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+    --rs-font-lato: "Lato", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+    --rs-font-plex: "IBM Plex Sans Variable", "Segoe UI", Arial, sans-serif;
+    --rs-font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+  }
   html {
     color-scheme: light;
     height: 100%;

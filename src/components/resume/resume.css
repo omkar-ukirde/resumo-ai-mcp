@@ -2,6 +2,9 @@
  * Resume document styles — print-first. The same markup renders in the live preview
  * (scaled to fit) and on the print page (real pagination via named @page rules).
  * Units are pt/mm so what you see is what prints.
+ *
+ * Templates are stylesheet variants over one semantic markup (.rs-doc[data-template]);
+ * reading order never changes between them.
  */
 
 /* Every size × margin combination gets a named page; the print root selects one. */
@@ -41,7 +44,7 @@
 .rs-print[data-size="letter"][data-margin="normal"] { page: letter-normal; }
 .rs-print[data-size="letter"][data-margin="wide"] { page: letter-wide; }
 
-/* On screen the sheet draws its own margins to mirror the page box. */
+/* ---- Page box ---- */
 .rs-sheet {
   box-sizing: border-box;
   width: 210mm;
@@ -53,9 +56,10 @@
   width: 216mm;
   min-height: 279mm;
 }
-.rs-sheet[data-margin="narrow"] { padding: 8mm 10mm; }
-.rs-sheet[data-margin="normal"] { padding: 12mm 14mm; }
-.rs-sheet[data-margin="wide"] { padding: 18mm 20mm; }
+.rs-sheet[data-margin="narrow"] { --rs-pad-y: 8mm; --rs-pad-x: 10mm; }
+.rs-sheet[data-margin="normal"] { --rs-pad-y: 12mm; --rs-pad-x: 14mm; }
+.rs-sheet[data-margin="wide"] { --rs-pad-y: 18mm; --rs-pad-x: 20mm; }
+.rs-sheet { padding: var(--rs-pad-y) var(--rs-pad-x); }
 
 .rs-print {
   color: #1b1f23;
@@ -89,19 +93,22 @@
 /* ---- Type scale (pt-based so it scales with the font-size setting) ---- */
 .rs-doc {
   --rs-accent: #0e6b52;
-  --rs-font: "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  --rs-font: "Inter Variable", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  --rs-display: var(--rs-font);
   --rs-size: 10.5pt;
   --rs-lh: 1.42;
+  --rs-lh-scale: 1;
   font-family: var(--rs-font);
   font-size: var(--rs-size);
-  line-height: var(--rs-lh);
+  line-height: calc(var(--rs-lh) * var(--rs-lh-scale));
   color: #1b1f23;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-.rs-doc[data-font="serif"] {
-  --rs-font: Georgia, "Iowan Old Style", "Times New Roman", serif;
-}
+.rs-doc[data-font="inter"] { --rs-font: "Inter Variable", "Helvetica Neue", "Segoe UI", Arial, sans-serif; }
+.rs-doc[data-font="lato"] { --rs-font: "Lato", "Helvetica Neue", "Segoe UI", Arial, sans-serif; }
+.rs-doc[data-font="plex"] { --rs-font: "IBM Plex Sans Variable", "Segoe UI", Arial, sans-serif; }
+.rs-doc[data-font="serif"] { --rs-font: "Source Serif 4 Variable", Georgia, "Times New Roman", serif; }
 .rs-doc[data-font-size="sm"] { --rs-size: 9.5pt; }
 .rs-doc[data-font-size="md"] { --rs-size: 10.5pt; }
 .rs-doc[data-font-size="lg"] { --rs-size: 11.5pt; }
@@ -109,8 +116,10 @@
 .rs-doc[data-line-height="normal"] { --rs-lh: 1.42; }
 .rs-doc[data-line-height="spacious"] { --rs-lh: 1.58; }
 
+/* ---- Shared structure ---- */
 .rs-name {
   margin: 0;
+  font-family: var(--rs-display);
   font-size: 2.2em;
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -172,6 +181,8 @@
   gap: 1em;
 }
 .rs-item-title {
+  margin: 0;
+  font-size: 1em;
   font-weight: 700;
 }
 .rs-item-title .rs-sep { font-weight: 400; color: #555; margin: 0 0.25em; }
@@ -220,6 +231,185 @@
 .rs-empty {
   color: #8b938e;
   font-style: italic;
+}
+
+/* ========================================================================
+   Template: modern — centred header, timeline rail, accent dates
+   ======================================================================== */
+.rs-doc[data-template="modern"] .rs-header {
+  text-align: center;
+}
+.rs-doc[data-template="modern"] .rs-contact {
+  justify-content: center;
+}
+.rs-doc[data-template="modern"] .rs-headline {
+  letter-spacing: 0.01em;
+}
+.rs-doc[data-template="modern"] .rs-section-title {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 0.7em;
+  color: #1b1f23;
+  font-size: 1.05em;
+}
+.rs-doc[data-template="modern"] .rs-section-title::before {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 2px;
+  background: var(--rs-accent);
+  align-self: center;
+}
+.rs-doc[data-template="modern"] .rs-section {
+  margin-top: 1.3em;
+}
+/*
+ * No positioning here on purpose: positioned elements are painted after all in-flow
+ * content, which reorders the text stream and breaks ATS parsing of everything below.
+ * The rail is a border and the dot is a background on the same in-flow box.
+ */
+.rs-doc[data-template="modern"] .rs-item {
+  margin-left: 0.35em;
+  padding-left: 1em;
+  border-left: 2px solid color-mix(in srgb, var(--rs-accent) 28%, transparent);
+  background:
+    radial-gradient(circle, var(--rs-accent) 0.19em, transparent 0.21em)
+    no-repeat
+    calc(-0.28em - 0.5em) 0.46em /
+    0.62em 0.62em;
+}
+.rs-doc[data-template="modern"] .rs-item-dates {
+  color: var(--rs-accent);
+  font-weight: 600;
+}
+.rs-doc[data-template="modern"] .rs-bullets li::marker {
+  color: #9aa39d;
+}
+
+/* ========================================================================
+   Template: band — colour block for the header, uppercase tracked headings
+   ======================================================================== */
+.rs-doc[data-template="band"] .rs-header {
+  /* Inset, never bleeding: the same block prints inside the page margins. */
+  margin: 0;
+  padding: 1.1em 1.2em 1em;
+  background: var(--rs-accent);
+  color: #fff;
+}
+.rs-doc[data-template="band"] .rs-name {
+  color: #fff;
+}
+.rs-doc[data-template="band"] .rs-headline {
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 500;
+}
+.rs-doc[data-template="band"] .rs-contact {
+  color: rgba(255, 255, 255, 0.92);
+}
+.rs-doc[data-template="band"] .rs-contact li + li::before {
+  background: rgba(255, 255, 255, 0.45);
+}
+.rs-doc[data-template="band"] .rs-section-title {
+  border-bottom: 1px solid #d9dcd6;
+  padding-bottom: 0.25em;
+  color: #1b1f23;
+  font-size: 0.88em;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.rs-doc[data-template="band"] .rs-item-title .rs-sub {
+  color: var(--rs-accent);
+}
+
+/* ========================================================================
+   Template: compact — dense, name and headline on one row, ruleless headings
+   ======================================================================== */
+.rs-doc[data-template="compact"] {
+  --rs-lh-scale: 0.95;
+}
+.rs-doc[data-template="compact"] .rs-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1.5em;
+}
+.rs-doc[data-template="compact"] .rs-name {
+  font-size: 1.75em;
+}
+.rs-doc[data-template="compact"] .rs-headline {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 500;
+}
+.rs-doc[data-template="compact"] .rs-contact {
+  flex-basis: 100%;
+  margin-top: 0.35em;
+  font-size: 0.88em;
+}
+.rs-doc[data-template="compact"] .rs-section {
+  margin-top: 0.8em;
+}
+.rs-doc[data-template="compact"] .rs-section-title {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 0.35em;
+  font-size: 0.98em;
+}
+.rs-doc[data-template="compact"] .rs-item {
+  margin-top: 0.45em;
+}
+.rs-doc[data-template="compact"] .rs-item-meta {
+  margin-top: 0;
+  font-size: 0.95em;
+}
+.rs-doc[data-template="compact"] .rs-bullets {
+  margin-top: 0.15em;
+}
+.rs-doc[data-template="compact"] .rs-bullets li {
+  margin: 0;
+}
+
+/* ========================================================================
+   Template: editorial — serif display and headings over the body font
+   ======================================================================== */
+.rs-doc[data-template="editorial"] {
+  --rs-display: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+}
+.rs-doc[data-template="editorial"] .rs-header {
+  text-align: center;
+  padding-bottom: 0.9em;
+  border-bottom: 3px double var(--rs-accent);
+}
+.rs-doc[data-template="editorial"] .rs-name {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.rs-doc[data-template="editorial"] .rs-headline {
+  font-family: var(--rs-display);
+  font-style: italic;
+  font-weight: 400;
+  color: #3d444b;
+}
+.rs-doc[data-template="editorial"] .rs-contact {
+  justify-content: center;
+}
+.rs-doc[data-template="editorial"] .rs-section-title {
+  font-family: var(--rs-display);
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 0.5em;
+  color: #1b1f23;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+.rs-doc[data-template="editorial"] .rs-item-dates {
+  font-style: italic;
+  color: #555;
+}
+.rs-doc[data-template="editorial"] .rs-bullets li::marker {
+  color: #9aa39d;
 }
 
 @media print {

@@ -2,12 +2,11 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { ApiError, badRequest, notFound } from "@/lib/api/http";
 import { createBlankResume } from "@/lib/resume/defaults";
+import { coercePage, coerceTheme } from "@/lib/resume/compat";
 import {
   TEMPLATE_IDS,
-  pageSchema,
   resumeContentSchema,
   resumePatchSchema,
-  themeSchema,
   type ResumeContent,
   type ResumeDocument,
   type ResumePatch,
@@ -22,8 +21,8 @@ type ResumeRow = Prisma.ResumeGetPayload<Record<string, never>>;
 const KEPT_VERSIONS = 40;
 
 /**
- * Stored JSON is validated on the way out. A corrupted row fails here, loudly and once,
- * instead of leaking broken shapes into the editor.
+ * Stored JSON is validated on the way out. Settings (theme, page, template) written by an
+ * older version fall back to defaults per field; content is the user's data and must parse.
  */
 export function toDocument(row: ResumeRow): ResumeDocument {
   const templateId = (TEMPLATE_IDS as readonly string[]).includes(row.templateId) ? (row.templateId as TemplateId) : "classic";
@@ -31,8 +30,8 @@ export function toDocument(row: ResumeRow): ResumeDocument {
     id: row.id,
     title: row.title,
     templateId,
-    theme: themeSchema.parse(row.theme),
-    page: pageSchema.parse(row.page),
+    theme: coerceTheme(row.theme),
+    page: coercePage(row.page),
     content: resumeContentSchema.parse(row.content),
     version: row.version,
   };

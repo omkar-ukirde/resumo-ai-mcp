@@ -56,3 +56,6 @@ src/generated/
 # fixtures for tests/evals live in samples/fixtures/ (tracked).
 samples/*
 !samples/fixtures/
+
+# Playwright
+test-results/

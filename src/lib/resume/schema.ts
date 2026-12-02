@@ -149,13 +149,13 @@ export const resumeContentSchema = z
 export type ResumeContent = z.infer<typeof resumeContentSchema>;
 
 /** Template ids are fixed here (stored data must stay valid); the registry lists which exist. */
-export const TEMPLATE_IDS = ["classic", "modern", "band", "compact", "serif"] as const;
+export const TEMPLATE_IDS = ["classic", "modern", "band", "compact", "editorial"] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
 export const themeSchema = z
   .object({
     accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    font: z.enum(["sans", "serif"]),
+    font: z.enum(["inter", "lato", "plex", "serif"]),
     fontSize: z.enum(["sm", "md", "lg"]),
     lineHeight: z.enum(["compact", "normal", "spacious"]),
     margin: z.enum(["narrow", "normal", "wide"]),
