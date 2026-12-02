@@ -1,0 +1,208 @@
+// Resumo — data model (Prisma 7: datasource url lives in prisma.config.ts)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  /// null for accounts created through an OAuth provider only
+  passwordHash  String?
+  role          Role      @default(USER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  accounts  Account[]
+  sessions  Session[]
+  resumes   Resume[]
+  aiCalls   AiCallLog[]
+
+  @@index([deletedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Auth.js adapter tables (sessions are JWT; these are what the adapter expects)
+// ---------------------------------------------------------------------------
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  sessionToken String   @id
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Resumes
+// ---------------------------------------------------------------------------
+
+model Resume {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String   @default("Untitled resume")
+  templateId String   @default("classic")
+  /// { primaryColor, fontPair, fontSize, lineHeight, ... } — see src/lib/resume/schema.ts
+  theme      Json
+  /// { size: "a4" | "letter", margin: ... }
+  page       Json
+  /// ResumeContent — ordered sections -> items. Single source of truth: src/lib/resume/schema.ts
+  content    Json
+  /// optimistic concurrency: PATCH must send the version it read
+  version    Int      @default(1)
+  shareToken String?  @unique
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  deletedAt  DateTime?
+
+  versions ResumeVersion[]
+
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
+}
+
+model ResumeVersion {
+  id         String   @id @default(cuid())
+  resumeId   String
+  resume     Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  version    Int
+  templateId String
+  theme      Json
+  page       Json
+  content    Json
+  label      String?
+  createdAt  DateTime @default(now())
+
+  @@unique([resumeId, version])
+  @@index([resumeId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// AI gateway: providers, model catalog, per-task routes, usage log
+// ---------------------------------------------------------------------------
+
+model ModelProvider {
+  id            String           @id @default(cuid())
+  /// short key, e.g. "groq" — referenced in AI_ROUTE_* env overrides
+  name          String           @unique
+  /// openai | google | groq | anthropic | openai-compatible
+  type          String
+  baseUrl       String?
+  /// AES-256-GCM encrypted API key; when null the env var in apiKeyEnvVar is used
+  apiKeyEncrypted String?
+  /// e.g. GROQ_API_KEY
+  apiKeyEnvVar  String?
+  enabled       Boolean          @default(true)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  models ModelDefinition[]
+}
+
+model ModelDefinition {
+  id         String        @id @default(cuid())
+  providerId String
+  provider   ModelProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  /// provider model id, e.g. "llama-3.1-8b-instant"
+  model      String
+  label      String?
+  /// USD per million tokens
+  inputPricePerMtok  Float @default(0)
+  outputPricePerMtok Float @default(0)
+  /// whether the model reliably returns JSON constrained to a schema
+  supportsStructuredOutput Boolean @default(true)
+  maxInputTokens     Int?
+  enabled            Boolean @default(true)
+
+  routeSteps ModelRouteStep[]
+
+  @@unique([providerId, model])
+}
+
+model AiTaskRoute {
+  /// task key, e.g. "parse_resume" — see src/lib/ai/tasks
+  task      String   @id
+  updatedAt DateTime @updatedAt
+
+  steps ModelRouteStep[]
+}
+
+model ModelRouteStep {
+  id        String @id @default(cuid())
+  /// position 0 = primary; 1..n = fallbacks in order
+  routeTask String
+  route     AiTaskRoute    @relation(fields: [routeTask], references: [task], onDelete: Cascade)
+  position  Int
+  modelId   String
+  model     ModelDefinition @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@unique([routeTask, position])
+  @@index([modelId])
+}
+
+model AiCallLog {
+  id            String   @id @default(cuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  task          String
+  provider      String?
+  model         String
+  inputTokens   Int       @default(0)
+  outputTokens  Int       @default(0)
+  costUsd       Float     @default(0)
+  latencyMs     Int       @default(0)
+  ok            Boolean
+  /// which route position succeeded (0 = primary); null when every step failed
+  attempt       Int?
+  errorCode     String?
+  errorMessage  String?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([task, ok])
+}

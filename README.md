@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Resumo
 
-## Getting Started
+An AI resume builder: upload a LinkedIn export or an existing resume, get an ATS-friendly,
+cleanly designed resume you can edit, tailor to a job description, and export as PDF.
+The AI layer is model-agnostic — admins chain a cheap primary model with fallbacks, so the
+product can run almost free without giving up quality.
 
-First, run the development server:
+Built with Next.js 16 (App Router, Cache Components), TypeScript, Tailwind v4, Prisma 7,
+Auth.js v5, the Vercel AI SDK and Vitest.
+
+## Quick start
+
+Requirements: Node 20+ (developed on Node 26) and npm. No Docker needed — the database is a
+project-local Postgres 17 that ships as an npm package.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env          # then set AUTH_SECRET, ENCRYPTION_KEY (see comments in the file)
+npm run db:start              # starts Postgres in ./.pgdata (idempotent)
+npm run db:migrate            # applies migrations
+npm run db:seed               # creates the admin account + default model catalogue
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Prefer Docker or a hosted Postgres? Set `DATABASE_URL` and skip `db:start`
+(`docker compose up -d` gives you the same URL).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` / `build` / `start` | Next.js dev server, production build, production server |
+| `npm run lint` / `typecheck` / `test` | ESLint, `tsc --noEmit`, Vitest |
+| `npm run db:start` / `db:stop` | Start / stop the project-local Postgres |
+| `npm run db:migrate` | Apply migrations (`migrate deploy` — safe everywhere) |
+| `npm run db:migrate:dev` | Create a migration from schema changes (local only; can reset the DB) |
+| `npm run db:seed` | Upsert the admin account and the default model catalogue |
+| `npm run db:studio` | Prisma Studio |
 
-## Learn More
+## Project layout
 
-To learn more about Next.js, take a look at the following resources:
+```
+prisma/                 schema, migrations, seed
+src/app/(marketing)     public landing page
+src/app/(auth)          sign in / sign up
+src/app/(app)           signed-in app (dashboard, editor, …)
+src/app/api/            route handlers
+src/lib/auth-server.ts  Data Access Layer — the only place that resolves the current user
+src/lib/db.ts           Prisma client singleton
+src/proxy.ts            optimistic route protection (real authz lives in the DAL)
+src/generated/prisma    generated client (git-ignored; `postinstall` regenerates it)
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+See `.env.example`. Secrets never leave the server: API keys for model providers come from env
+vars or from `/admin` (stored AES-encrypted with `ENCRYPTION_KEY`).
 
-## Deploy on Vercel
+## Status
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Being built in slices; see the commit history (`feat:` commits, one per slice).

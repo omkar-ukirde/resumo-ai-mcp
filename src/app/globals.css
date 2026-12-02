@@ -1,26 +1,145 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Resumo design tokens. The app is a quiet workbench; the user's resume is the loudest
+ * thing on screen. Cool paper + ink, one deep green accent for actions and "ready" states,
+ * amber for attention, yellow only for AI suggestions.
+ */
+@theme {
+  --color-paper: #f4f5f2;
+  --color-surface: #ffffff;
+  --color-surface-sunk: #eceee9;
+  --color-ink: #15181a;
+  --color-ink-muted: #5b635f;
+  --color-ink-faint: #8b938e;
+  --color-line: #dcded9;
+  --color-line-strong: #b9bdb6;
+  --color-accent: #0e6b52;
+  --color-accent-hover: #0b5944;
+  --color-accent-soft: #dcefe7;
+  --color-attention: #a14a08;
+  --color-attention-soft: #fbe9d7;
+  --color-danger: #b42318;
+  --color-danger-soft: #fde8e6;
+  --color-highlight: #fff0b3;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-card: 10px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
+    height: 100%;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-highlight);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Shared form primitives (used by auth pages and later settings/import forms) */
+@layer components {
+  .field-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-ink);
+    margin-bottom: 6px;
+  }
+  .field-input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    font-size: 15px;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 8px;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+  .field-input::placeholder {
+    color: var(--color-ink-faint);
+  }
+  .field-input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+  }
+  .field-input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 16px;
+    font-size: 15px;
+    font-weight: 500;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-accent);
+    color: #fff;
+  }
+  .btn-primary:not(:disabled):hover {
+    background: var(--color-accent-hover);
+  }
+  .btn-secondary {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border-color: var(--color-line-strong);
+  }
+  .btn-secondary:not(:disabled):hover {
+    background: var(--color-surface-sunk);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-ink-muted);
+  }
+  .btn-ghost:not(:disabled):hover {
+    background: var(--color-surface-sunk);
+    color: var(--color-ink);
+  }
+  .form-alert {
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    border-radius: 8px;
+  }
+  .form-alert-error {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
