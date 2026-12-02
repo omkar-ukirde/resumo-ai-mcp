@@ -210,3 +210,65 @@ export function applyTailorSuggestion(
   });
   return applied;
 }
+
+/** Applies a structured action returned by the AI Resume Copilot drawer. */
+export function applyCopilotAction(
+  store: ResumeStore,
+  action: {
+    kind: "set_summary" | "replace_bullet" | "add_bullet" | "add_skills" | "update_header_title";
+    sectionIndex: number;
+    itemIndex: number;
+    bulletIndex: number;
+    value: string;
+  },
+): boolean {
+  const val = action.value.trim();
+  if (!val) return false;
+
+  if (action.kind === "add_skills") {
+    const tags = val
+      .split(/[,|\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!tags.length) return false;
+    for (const tag of tags) addSkillTag(store, tag);
+    return true;
+  }
+
+  let applied = false;
+  edit(store, (d) => {
+    if (action.kind === "update_header_title") {
+      d.content.header.title = val.slice(0, 160);
+      applied = true;
+      return;
+    }
+
+    if (action.kind === "set_summary") {
+      let sum = d.content.sections.find((s): s is Extract<typeof s, { type: "summary" }> => s.type === "summary");
+      if (!sum) {
+        const created = createSection("summary");
+        if (created.type !== "summary") return;
+        d.content.sections.unshift(created);
+        sum = d.content.sections[0] as Extract<typeof created, { type: "summary" }>;
+      }
+      if (sum.items[0]) sum.items[0].text = val;
+      else sum.items.push({ id: createItem("experience").id, text: val });
+      applied = true;
+      return;
+    }
+
+    const section = d.content.sections[action.sectionIndex];
+    if (!section) return;
+    const item = section.items[action.itemIndex] as { bullets?: string[] } | undefined;
+    if (!item || !Array.isArray(item.bullets)) return;
+
+    if (action.kind === "replace_bullet" && action.bulletIndex >= 0 && action.bulletIndex < item.bullets.length) {
+      item.bullets[action.bulletIndex] = val;
+      applied = true;
+    } else if (action.kind === "add_bullet") {
+      item.bullets.push(val);
+      applied = true;
+    }
+  });
+  return applied;
+}

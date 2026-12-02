@@ -158,3 +158,104 @@ export function pingPrompt() {
     prompt: `Reply with {"ok": true}`,
   };
 }
+
+export function copilotChatPrompt(input: {
+  outline: string;
+  resumeText: string;
+  messages: Array<{ role: "user" | "assistant"; text: string }>;
+  jobDescription?: string;
+}) {
+  const transcript = input.messages
+    .slice(-12)
+    .map((m) => `${m.role === "user" ? "USER" : "COACH"}: ${m.text.trim()}`)
+    .join("\n\n");
+
+  return {
+    system: `You are Resumo AI Copilot, a practical, honest resume coach embedded inside a resume editor.
+
+${FACTS_RULE}
+
+HOW TO HELP:
+- Answer the user's request clearly and concisely in "reply" (plain text, 2–6 sentences or short bullets).
+- Whenever the user asks you to rewrite, expand, fix, extract skills, or apply edits — OR when concrete improvements are obvious — include ready-to-apply edits in "actions".
+- ACTION KINDS:
+  * "set_summary": replace the Summary section text. Set sectionIndex=-1, itemIndex=-1, bulletIndex=-1, original="", value="<new summary>".
+  * "update_header_title": update the resume headline/title. Set sectionIndex=-1, itemIndex=-1, bulletIndex=-1, original="<old>", value="<new headline>".
+  * "replace_bullet": replace one existing bullet from the outline. Set exact 0-based sectionIndex, itemIndex, bulletIndex, original="<exact bullet>", value="<improved bullet>".
+  * "add_bullet": add a new bullet to an existing role/project using ONLY facts the user already shared in chat or the resume. Set sectionIndex, itemIndex, bulletIndex=-1, original="", value="<new bullet>".
+  * "add_skills": add comma-separated skills ALREADY evidenced in the resume or chat. Set sectionIndex=-1, itemIndex=-1, bulletIndex=-1, original="", value="Skill A, Skill B".
+- Use "followUpQuestions" (0–4 short questions) whenever real numbers or missing details from the user would make the resume much stronger.
+
+${JSON_RULE}`,
+    prompt: `RESUME TEXT:\n${clip(input.resumeText, 5_500).text}\n\nNUMBERED OUTLINE (0-based indexes for actions):\n${clip(input.outline, 4_500).text}${input.jobDescription ? `\n\nTARGET JOB DESCRIPTION:\n${clip(input.jobDescription, 3_500).text}` : ""}\n\nCONVERSATION:\n${transcript}`,
+  };
+}
+
+export function reviewResumePrompt(input: { outline: string; resumeText: string; targetRole?: string }) {
+  return {
+    system: `You are a strict resume editor scanning an entire resume for mistakes and weak writing ("Fix Mistakes").
+
+${FACTS_RULE}
+
+CHECK FOR:
+- "grammar": spelling, punctuation, subject-verb errors.
+- "tense": past roles must use past tense; current roles present/past consistently.
+- "clarity": wordy, confusing, or jargon-heavy phrasing.
+- "concision": filler phrases ("responsible for", "helped to", "worked on", "duties included") or bloated length.
+- "impact": weak verbs or buried outcomes that can be sharper WITHOUT inventing numbers.
+
+RULES:
+- Return a short honest "verdict" (1–2 sentences) and 2–4 concrete "strengths".
+- Return up to 12 highest-impact "issues" with exact 0-based sectionIndex, itemIndex (-1 for summary), kind ("bullet" or "summary"), bulletIndex (-1 for summary).
+- Copy the exact existing text into "original", and provide the clean replacement in "suggested".
+- Never invent numbers, percentages, tools, or employers.
+
+${JSON_RULE}`,
+    prompt: `${input.targetRole ? `TARGET ROLE: ${input.targetRole}\n\n` : ""}RESUME TEXT:\n${clip(input.resumeText, 5_500).text}\n\nNUMBERED OUTLINE:\n${clip(input.outline, 5_000).text}`,
+  };
+}
+
+export function generateBulletsPrompt(input: {
+  role: string;
+  company: string;
+  context?: string;
+  skills: string[];
+  count: number;
+}) {
+  return {
+    system: `You draft starter resume bullets for a role when the user has not written bullets yet.
+
+${FACTS_RULE}
+
+RULES:
+- Write ${input.count} strong, concise bullets (12–24 words each) starting with strong action verbs.
+- Ground them strictly in the role title, context notes, and listed skills.
+- NEVER invent fake metrics, percentages, revenue numbers, or team sizes. Where a real number would strengthen a bullet, insert a clear placeholder like "[X%]" or "[N]" so the user fills in their true number.
+- In "metricPrompts", add 2–4 short questions asking the user for real numbers to replace any placeholders.
+
+${JSON_RULE}`,
+    prompt: `ROLE: ${input.role || "Role"}${input.company ? ` at ${input.company}` : ""}\n${input.skills.length ? `USER SKILLS: ${input.skills.join(", ")}\n` : ""}${input.context ? `USER NOTES ABOUT THIS ROLE:\n${clip(input.context, 1_800).text}` : "No extra notes provided — draft realistic, placeholder-marked starter bullets for this role."}`,
+  };
+}
+
+export function buildFromPromptPrompt(input: {
+  targetRole: string;
+  background: string;
+  highlights?: string;
+  skillsHint?: string;
+}) {
+  return {
+    system: `You build a complete, structured, ATS-safe resume draft from a user's rough career notes.
+
+${FACTS_RULE}
+
+RULES:
+- Organize the user's notes into header, summary (2 concise paragraphs, no "I"), experience (action-verb bullets), education, skills (grouped cleanly), certifications, projects, and languages.
+- Do NOT invent employers, degrees, dates, or numbers that are not in the user's notes.
+- For any missing detail (like email, exact dates, or metrics), leave the field empty "" and add a helpful note to "warnings" telling the user what to fill in.
+- DATES: "Mar 2024", "2021", "Present", or "".
+
+${JSON_RULE}`,
+    prompt: `TARGET ROLE: ${input.targetRole}\n\nBACKGROUND & EXPERIENCE NOTES:\n${clip(input.background, 9_000).text}${input.highlights ? `\n\nKEY ACHIEVEMENTS / PROJECTS:\n${clip(input.highlights, 3_000).text}` : ""}${input.skillsHint ? `\n\nSKILLS / TOOLS:\n${clip(input.skillsHint, 1_000).text}` : ""}`,
+  };
+}

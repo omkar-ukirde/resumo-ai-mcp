@@ -15,7 +15,7 @@ test.describe("SaaS landing, usage & email verification", () => {
     await page.getByRole("link", { name: "Usage" }).first().click();
     await page.waitForURL("**/settings");
     await expect(page.getByRole("heading", { name: "Usage & account" })).toBeVisible();
-    await expect(page.getByText("0 / 20")).toBeVisible();
+    await expect(page.getByText("0 / 100")).toBeVisible();
     await expect(page.getByText("0 / 3")).toBeVisible();
     await expect(page.getByText(user.email).first()).toBeVisible();
     await expect(page.getByText("Unverified")).toBeVisible();

@@ -19,7 +19,7 @@ type ParseResponse = {
   meta?: { provider: string; model: string; latencyMs: number; costUsd: number } | null;
 };
 
-type InputTab = "file" | "paste";
+type InputTab = "file" | "paste" | "ai";
 
 export function ImportFlow() {
   const router = useRouter();
@@ -28,6 +28,10 @@ export function ImportFlow() {
   const [tab, setTab] = useState<InputTab>("file");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [pastedText, setPastedText] = useState("");
+  const [aiTargetRole, setAiTargetRole] = useState("");
+  const [aiBackground, setAiBackground] = useState("");
+  const [aiHighlights, setAiHighlights] = useState("");
+  const [aiSkills, setAiSkills] = useState("");
   const [localOnly, setLocalOnly] = useState(false);
 
   const [parsing, setParsing] = useState(false);
@@ -54,7 +58,7 @@ export function ImportFlow() {
         const payload = (await res.json()) as ParseResponse & { error?: { message?: string } };
         if (!res.ok) throw new Error(payload.error?.message ?? "Import failed.");
         data = payload;
-      } else {
+      } else if (tab === "paste") {
         if (pastedText.trim().length < 20) {
           throw new Error("Paste at least a few lines of resume or LinkedIn text.");
         }
@@ -62,6 +66,32 @@ export function ImportFlow() {
           method: "POST",
           json: { text: pastedText, mode: localOnly ? "local" : "auto" },
         });
+      } else {
+        if (aiTargetRole.trim().length < 2 || aiBackground.trim().length < 20) {
+          throw new Error("Enter your target role and at least a couple sentences about your experience.");
+        }
+        const aiRes = await apiFetch<{
+          normalized: { content: ResumeContent; warnings: string[] };
+          meta: { provider: string; model: string; latencyMs: number; costUsd: number };
+        }>("/api/ai/build_from_prompt", {
+          method: "POST",
+          json: {
+            targetRole: aiTargetRole.trim(),
+            background: aiBackground.trim(),
+            ...(aiHighlights.trim() ? { highlights: aiHighlights.trim() } : {}),
+            ...(aiSkills.trim() ? { skillsHint: aiSkills.trim() } : {}),
+          },
+        });
+        data = {
+          content: aiRes.normalized.content,
+          warnings: aiRes.normalized.warnings,
+          source: "ai-builder",
+          usedAi: true,
+          meta: aiRes.meta,
+          suggestedTitle: aiRes.normalized.content.header.name
+            ? `${aiRes.normalized.content.header.name} — ${aiTargetRole.trim()}`
+            : aiTargetRole.trim(),
+        };
       }
       setParsed(data);
       setContent(data.content);
@@ -274,6 +304,18 @@ export function ImportFlow() {
         >
           Paste text
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "ai"}
+          onClick={() => setTab("ai")}
+          className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-medium ${
+            tab === "ai" ? "border-accent text-accent" : "border-transparent text-ink-muted hover:text-ink"
+          }`}
+        >
+          <Sparkles size={14} />
+          Build with AI
+        </button>
       </div>
 
       <form onSubmit={handleParse} className="mt-6 rounded-card border border-line bg-surface p-6">
@@ -311,7 +353,7 @@ export function ImportFlow() {
               )}
             </label>
           </div>
-        ) : (
+        ) : tab === "paste" ? (
           <div>
             <label className="field-label" htmlFor="import-paste">
               Resume or LinkedIn profile text
@@ -325,25 +367,84 @@ export function ImportFlow() {
               className="field-input h-auto py-3 font-mono text-xs leading-relaxed"
             />
           </div>
+        ) : (
+          <div className="space-y-3.5">
+            <div>
+              <label className="field-label" htmlFor="ai-target-role">Target role</label>
+              <input
+                id="ai-target-role"
+                placeholder="e.g. Senior Security Engineer or Full-Stack Developer"
+                value={aiTargetRole}
+                onChange={(e) => setAiTargetRole(e.target.value)}
+                className="field-input h-10 text-sm"
+              />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="ai-background">Your work history &amp; background (rough notes are fine)</label>
+              <textarea
+                id="ai-background"
+                rows={6}
+                placeholder="Tell AI about your roles, companies, dates, education, and what you built — AI will structure it into an ATS-safe resume without inventing facts…"
+                value={aiBackground}
+                onChange={(e) => setAiBackground(e.target.value)}
+                className="field-input h-auto py-2.5 text-xs leading-relaxed"
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="field-label" htmlFor="ai-highlights">Key wins / projects (optional)</label>
+                <textarea
+                  id="ai-highlights"
+                  rows={3}
+                  placeholder="Metrics, launches, certifications, open-source work…"
+                  value={aiHighlights}
+                  onChange={(e) => setAiHighlights(e.target.value)}
+                  className="field-input h-auto py-2 text-xs leading-relaxed"
+                />
+              </div>
+              <div>
+                <label className="field-label" htmlFor="ai-skills">Skills &amp; tools (optional)</label>
+                <textarea
+                  id="ai-skills"
+                  rows={3}
+                  placeholder="TypeScript, Go, AWS, Burp Suite, Kubernetes…"
+                  value={aiSkills}
+                  onChange={(e) => setAiSkills(e.target.value)}
+                  className="field-input h-auto py-2 text-xs leading-relaxed"
+                />
+              </div>
+            </div>
+          </div>
         )}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-xs text-ink-muted">
-            <input
-              type="checkbox"
-              checked={localOnly}
-              onChange={(e) => setLocalOnly(e.target.checked)}
-            />
-            Parse locally without using AI quota (LinkedIn ZIPs always parse locally)
-          </label>
+          {tab !== "ai" ? (
+            <label className="flex items-center gap-2 text-xs text-ink-muted">
+              <input
+                type="checkbox"
+                checked={localOnly}
+                onChange={(e) => setLocalOnly(e.target.checked)}
+              />
+              Parse locally without using AI quota (LinkedIn ZIPs always parse locally)
+            </label>
+          ) : (
+            <span className="text-xs text-ink-muted">Grounded strictly in your notes — never invents fake metrics or employers.</span>
+          )}
 
           <button
             type="submit"
-            disabled={parsing || (tab === "file" ? !selectedFile : pastedText.trim().length < 20)}
+            disabled={
+              parsing ||
+              (tab === "file"
+                ? !selectedFile
+                : tab === "paste"
+                  ? pastedText.trim().length < 20
+                  : aiTargetRole.trim().length < 2 || aiBackground.trim().length < 20)
+            }
             className="btn btn-primary h-10 px-5 text-sm"
           >
             <Sparkles size={15} />
-            {parsing ? "Parsing…" : "Parse & review"}
+            {parsing ? (tab === "ai" ? "Building draft…" : "Parsing…") : tab === "ai" ? "Generate resume draft" : "Parse & review"}
           </button>
         </div>
 

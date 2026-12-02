@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, ChevronDown, Download, FileText, Loader2, Mail, MonitorSmartphone, Palette, Pencil, Plug, RefreshCw, Target, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Download, FileText, Loader2, Mail, MonitorSmartphone, Palette, Pencil, Plug, RefreshCw, Sparkles, Target, TriangleAlert, Wand2, X } from "lucide-react";
 import { McpConnectCard } from "@/components/mcp/mcp-connect-card";
+import { AiCopilotPanel } from "./ai-copilot-panel";
+import { AiReviewPanel } from "./ai-review-panel";
 import { AtsPanel } from "./ats-panel";
 import { CoverLetterPanel } from "./cover-letter-panel";
 import { EditPanel } from "./edit-panel";
@@ -22,13 +24,30 @@ export function ResumeEditor({ initial }: { initial: ResumeDocument }) {
   useResumeAutosave(store);
 
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
+  const [copilotOpen, setCopilotOpen] = useState(false);
 
   return (
     <ResumeStoreProvider store={store}>
       <div className="flex h-dvh flex-col bg-paper">
-        <Toolbar mobileTab={mobileTab} onMobileTab={setMobileTab} />
+        <Toolbar
+          mobileTab={mobileTab}
+          onMobileTab={setMobileTab}
+          copilotOpen={copilotOpen}
+          onToggleCopilot={() => setCopilotOpen((v) => !v)}
+        />
         <ConflictBanner />
-        <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
+        <div
+          className={`min-h-0 flex-1 ${
+            copilotOpen
+              ? "lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,440px)_minmax(0,1fr)]"
+              : "lg:grid lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)]"
+          }`}
+        >
+          {copilotOpen && (
+            <div className="min-h-0 h-full overflow-hidden max-lg:fixed max-lg:inset-0 max-lg:z-40">
+              <AiCopilotPanel onClose={() => setCopilotOpen(false)} />
+            </div>
+          )}
           <div className={`${mobileTab === "edit" ? "block" : "hidden"} h-full overflow-y-auto lg:block`}>
             <div className="mx-auto max-w-[520px] p-4">
               <EditPanel />
@@ -43,7 +62,17 @@ export function ResumeEditor({ initial }: { initial: ResumeDocument }) {
   );
 }
 
-function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; onMobileTab: (t: "edit" | "preview") => void }) {
+function Toolbar({
+  mobileTab,
+  onMobileTab,
+  copilotOpen,
+  onToggleCopilot,
+}: {
+  mobileTab: "edit" | "preview";
+  onMobileTab: (t: "edit" | "preview") => void;
+  copilotOpen: boolean;
+  onToggleCopilot: () => void;
+}) {
   const store = useResumeStoreApi();
   const router = useRouter();
   const title = useResumeStore((s) => s.resume.title);
@@ -52,11 +81,13 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
   const [coverOpen, setCoverOpen] = useState(false);
   const [atsOpen, setAtsOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const designRef = useRef<HTMLDivElement>(null);
   const coverRef = useRef<HTMLDivElement>(null);
   const atsRef = useRef<HTMLDivElement>(null);
   const mcpRef = useRef<HTMLDivElement>(null);
+  const reviewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onPointerDown(e: PointerEvent) {
@@ -65,6 +96,7 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
       if (coverOpen && !coverRef.current?.contains(e.target as Node)) setCoverOpen(false);
       if (atsOpen && !atsRef.current?.contains(e.target as Node)) setAtsOpen(false);
       if (mcpOpen && !mcpRef.current?.contains(e.target as Node)) setMcpOpen(false);
+      if (reviewOpen && !reviewRef.current?.contains(e.target as Node)) setReviewOpen(false);
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -73,6 +105,7 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
         setCoverOpen(false);
         setAtsOpen(false);
         setMcpOpen(false);
+        setReviewOpen(false);
       }
     }
     document.addEventListener("pointerdown", onPointerDown);
@@ -81,7 +114,7 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [menuOpen, designOpen, coverOpen, atsOpen, mcpOpen]);
+  }, [menuOpen, designOpen, coverOpen, atsOpen, mcpOpen, reviewOpen]);
 
   async function exportPdf() {
     await saveNow(store);
@@ -120,7 +153,46 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
 
       <SaveStatus />
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          aria-pressed={copilotOpen}
+          className={`btn h-9 px-3 text-[13px] ${copilotOpen ? "btn-primary" : "btn-secondary border-accent/40 text-accent"}`}
+          onClick={onToggleCopilot}
+        >
+          <Sparkles size={14} />
+          AI Copilot
+        </button>
+
+        <div ref={reviewRef} className="relative">
+          <button
+            type="button"
+            className="btn btn-secondary h-9 px-3 text-[13px]"
+            aria-haspopup="dialog"
+            aria-expanded={reviewOpen}
+            onClick={() => {
+              setDesignOpen(false);
+              setMenuOpen(false);
+              setCoverOpen(false);
+              setAtsOpen(false);
+              setMcpOpen(false);
+              setReviewOpen((v) => !v);
+            }}
+          >
+            <Wand2 size={14} />
+            Fix Mistakes
+          </button>
+          {reviewOpen && (
+            <div
+              role="dialog"
+              aria-label="AI Fix Mistakes"
+              className="absolute right-0 top-full z-30 mt-1.5 w-[min(94vw,540px)] rounded-card border border-line bg-surface shadow-[0_16px_40px_-12px_rgba(21,24,26,0.35)]"
+            >
+              <AiReviewPanel onClose={() => setReviewOpen(false)} />
+            </div>
+          )}
+        </div>
+
         <div ref={mcpRef} className="relative">
           <button
             type="button"

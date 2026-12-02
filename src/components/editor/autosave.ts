@@ -19,13 +19,13 @@ function sameEditable(a: Editable, b: Editable) {
   return a.content === b.content && a.title === b.title && a.theme === b.theme && a.page === b.page && a.templateId === b.templateId;
 }
 
-type Timers = { save: ReturnType<typeof setTimeout> | null; retries: number };
+type Timers = { save: ReturnType<typeof setTimeout> | null; retries: number; inFlight: Promise<boolean> | null };
 const timers = new WeakMap<ResumeStore, Timers>();
 
 function timersOf(store: ResumeStore): Timers {
   let t = timers.get(store);
   if (!t) {
-    t = { save: null, retries: 0 };
+    t = { save: null, retries: 0, inFlight: null };
     timers.set(store, t);
   }
   return t;
@@ -41,11 +41,33 @@ function schedule(store: ResumeStore, delay = DEBOUNCE_MS) {
 }
 
 /**
- * PATCHes the current document. `overrideVersion` is used after a conflict when the user
- * chooses to overwrite. After a success, if the user kept typing meanwhile, the next save is
- * scheduled — the response only updates the version, never the content being edited.
+ * PATCHes the current document, serialized per store so two saves from the same tab can
+ * never race on the same `version` and cause a self-inflicted 409 conflict.
  */
 export async function saveNow(store: ResumeStore, overrideVersion?: number): Promise<boolean> {
+  const t = timersOf(store);
+  if (t.save) {
+    clearTimeout(t.save);
+    t.save = null;
+  }
+  if (t.inFlight) {
+    await t.inFlight;
+    if (overrideVersion === undefined) {
+      const st = store.getState().status;
+      if (st === "idle" || st === "saved" || st === "conflict") return st === "saved" || st === "idle";
+    }
+  }
+
+  const run = doSaveNow(store, overrideVersion);
+  t.inFlight = run;
+  try {
+    return await run;
+  } finally {
+    if (t.inFlight === run) t.inFlight = null;
+  }
+}
+
+async function doSaveNow(store: ResumeStore, overrideVersion?: number): Promise<boolean> {
   const snapshot = store.getState().resume;
   if (!snapshot) return false;
   // Nothing unsaved: don't create a pointless history snapshot.

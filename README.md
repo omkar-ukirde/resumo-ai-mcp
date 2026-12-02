@@ -86,11 +86,11 @@ samples/fixtures/       anonymized golden fixtures for unit tests and evals
 
 - **Import (`/import`)**: LinkedIn Data Export `.zip` (parsed deterministically at zero AI cost), LinkedIn "Save to PDF", standard PDF/DOCX/TXT, or pasted text with a live review screen before creating the resume.
 - **Editor (`/resumes/[id]`)**: Live scaled preview, drag-and-drop reordering, optimistic-concurrency autosave, 5 ATS-verified templates, 4 self-hosted fonts, PDF & `.txt` export.
-- **AI writing assistant**: Inline summary drafter, per-bullet before/after improver, and grounded cover letter generator — all constrained by facts-only prompts.
+- **AI Copilot, Fix Mistakes & writing suite**: Always-on **AI Copilot** drawer (live diagnosis, recruiter critique, metric-interview questions, and one-click executable resume edits), whole-resume **AI Fix Mistakes** audit, starter bullet generator for blank roles, inline summary & bullet improvers, cover letter generator, and **Build with AI** from rough notes in `/import`.
 - **ATS check & tailoring**: Instant zero-cost keyword/structure scoring against a pasted job description, plus one-click AI bullet tailoring and honest skill placement suggestions.
-- **AI Gateway (`/admin`)**: Admin-only console to manage providers (OpenAI, Google Gemini, Groq, Anthropic, or OpenAI-compatible such as Ollama / LiteLLM proxy), AES-256-GCM encrypted API keys, per-task fallback chains, live model ping tests, circuit breakers, and cost/latency logs.
+- **AI Gateway (`/admin`)**: Admin-only console to manage providers (OpenAI, Google Gemini, Groq, Anthropic, or OpenAI-compatible such as Ollama / LiteLLM proxy), AES-256-GCM encrypted API keys, per-task fallback chains across 10 AI tasks, live model ping tests, circuit breakers, and cost/latency logs.
 - **Built-in MCP server (`/api/mcp` & `npm run mcp`)**: Full free read + write Model Context Protocol server (Streamable HTTP + optional stdio bridge). Users generate a personal token in `/settings` or the editor's **MCP** button and connect Claude Desktop, Claude Code, Cursor, ZCode, ChatGPT, or any MCP client to list, read, create, edit, design, ATS-score, and export their resumes without waiting for paid AI keys.
-- **SaaS guardrails (`/settings`)**: Free-tier quotas (3 resumes, 20 AI calls/day), sliding-window rate limits, optional Cloudflare Turnstile on signup, email verification, and security headers.
+- **SaaS guardrails (`/settings`)**: Free-tier quotas (3 resumes, 100 AI calls/day), sliding-window rate limits, optional Cloudflare Turnstile on signup, email verification, and security headers.
 
 ## Environment
 

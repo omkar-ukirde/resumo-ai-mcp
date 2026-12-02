@@ -33,7 +33,7 @@ async function persistCallLog(entry: AiCallLogRecord): Promise<void> {
 }
 
 async function loadTaskSteps(task: AiTaskName): Promise<{ routable: RoutableStep[]; byId: Map<string, ModelStepRecord> }> {
-  const steps = await prisma.modelRouteStep.findMany({
+  let steps = await prisma.modelRouteStep.findMany({
     where: {
       routeTask: task,
       model: {
@@ -48,6 +48,26 @@ async function loadTaskSteps(task: AiTaskName): Promise<{ routable: RoutableStep
       },
     },
   });
+
+  // If a newly added task has not been explicitly routed yet, inherit from tailor / parse_resume so it works out of the box.
+  if (steps.length === 0 && task !== "parse_resume") {
+    const fallbackRoute = task === "build_from_prompt" ? "parse_resume" : "tailor";
+    steps = await prisma.modelRouteStep.findMany({
+      where: {
+        routeTask: fallbackRoute,
+        model: {
+          enabled: true,
+          provider: { enabled: true },
+        },
+      },
+      orderBy: { position: "asc" },
+      include: {
+        model: {
+          include: { provider: true },
+        },
+      },
+    });
+  }
 
   const byId = new Map<string, ModelStepRecord>();
   const routable: RoutableStep[] = [];

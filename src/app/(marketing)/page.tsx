@@ -86,7 +86,7 @@ export default function MarketingHome() {
                 "Unlimited watermark-free PDF & .txt exports",
                 "Unlimited LinkedIn ZIP imports & ATS keyword scores",
                 "Free read + write MCP server for Claude, Cursor & any AI",
-                "20 built-in AI writing & tailoring calls per day",
+                "100 built-in AI Copilot, review & tailoring calls per day",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-accent" />

@@ -59,6 +59,10 @@ const ROUTES: Record<string, string[]> = {
   cover_letter: ["google:gemini-2.0-flash", "openai:gpt-4o-mini", "groq:llama-3.1-8b-instant"],
   ats_suggestions: ["groq:llama-3.1-8b-instant", "google:gemini-2.0-flash", "openai:gpt-4o-mini"],
   tailor: ["google:gemini-2.0-flash", "openai:gpt-4o-mini", "groq:llama-3.1-8b-instant"],
+  copilot_chat: ["google:gemini-2.0-flash", "groq:llama-3.1-8b-instant", "openai:gpt-4o-mini"],
+  review_resume: ["google:gemini-2.0-flash", "groq:llama-3.1-8b-instant", "openai:gpt-4o-mini"],
+  generate_bullets: ["groq:llama-3.1-8b-instant", "google:gemini-2.0-flash", "openai:gpt-4o-mini"],
+  build_from_prompt: ["google:gemini-2.0-flash", "openai:gpt-4o-mini", "groq:llama-3.1-8b-instant"],
 };
 
 async function seedModels() {

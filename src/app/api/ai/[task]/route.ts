@@ -14,7 +14,7 @@ async function executeTask<K extends AiTaskName>(task: K, request: Request, user
   const result = await runAiTask(task, input, { userId });
   const usage = await getUserDailyAiUsage(userId);
 
-  if (task === "parse_resume") {
+  if (task === "parse_resume" || task === "build_from_prompt") {
     const normalized = normalizeParsedResume(result.output as Parameters<typeof normalizeParsedResume>[0]);
     return json({ output: result.output, normalized, meta: result.meta, usage });
   }
@@ -23,7 +23,7 @@ async function executeTask<K extends AiTaskName>(task: K, request: Request, user
 
 export const POST = handle(async (request, { params }) => {
   const user = await requireUser();
-  assertRateLimit(`ai:${user.id}`, 10, 60_000, "Slow down — you can run up to 10 AI actions per minute.");
+  assertRateLimit(`ai:${user.id}`, 30, 60_000, "Slow down — you can run up to 30 AI actions per minute.");
   const { task } = await params;
   if (!isAiTaskName(task)) {
     throw badRequest(`Unknown AI task "${task}".`);
