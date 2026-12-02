@@ -7,11 +7,25 @@ import { encryptSecret } from "./crypto";
 import { hasProviderKey, PROVIDER_TYPES } from "./providers";
 import { AI_TASK_NAMES, AI_TASKS, type AiTaskName } from "./tasks";
 
+const BLOCKED_METADATA_HOSTS = new Set(["169.254.169.254", "metadata.google.internal", "100.100.100.200", "[fd00:ec2::254]"]);
+
+function isSafeProviderUrl(raw: string): boolean {
+  if (raw === "") return true;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    if (BLOCKED_METADATA_HOSTS.has(u.hostname.toLowerCase())) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const optionalUrl = z
   .string()
   .trim()
   .max(300)
-  .refine((v) => v === "" || /^https?:\/\/.+/.test(v), "Base URL must start with http:// or https://")
+  .refine(isSafeProviderUrl, "Base URL must be a valid http(s) URL and not a cloud metadata endpoint.")
   .transform((v) => (v === "" ? null : v));
 
 const optionalEnvVar = z
