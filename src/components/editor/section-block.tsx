@@ -4,6 +4,7 @@ import { useId } from "react";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Eye, EyeOff, GripVertical, Plus, Trash2 } from "lucide-react";
 import { ItemCard } from "./item-card";
+import { AiSummaryBox } from "./ai-summary-box";
 import { TextAreaField, inputClass } from "./fields";
 import { addItem, removeSection, renameSection, toggleSection, updateItemField } from "./resume-store";
 import { useResumeStoreApi } from "./resume-store-context";
@@ -125,6 +126,7 @@ function SummaryBody({ section }: { section: Extract<Section, { type: "summary" 
         onChange={(v) => updateItemField(store, section.id, item.id, "text", v)}
       />
       <p className="mt-1 text-[12px] text-ink-faint">{item.text.trim() ? `${item.text.trim().split(/\s+/).length} words` : "No summary yet"}</p>
+      <AiSummaryBox sectionId={section.id} itemId={item.id} />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from "lucide-react";
+import { AiBulletsBox } from "./ai-bullets-box";
 import { BulletsField, DateRangeField, TagField, TextAreaField, TextField } from "./fields";
 import { moveItem, removeItem, updateItemField } from "./resume-store";
 import { useResumeStoreApi } from "./resume-store-context";
@@ -121,6 +122,16 @@ export function ItemCard({ section, item, index, total, label }: Props) {
               }
             })}
           </div>
+
+          {Array.isArray(record.bullets) && (
+            <AiBulletsBox
+              sectionId={section.id}
+              itemId={item.id}
+              role={value(record, "role") || value(record, "name") || value(record, "title")}
+              company={value(record, "company") || value(record, "subtitle")}
+              bullets={record.bullets as string[]}
+            />
+          )}
         </div>
       )}
     </Sortable>

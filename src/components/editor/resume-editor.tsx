@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, ChevronDown, Download, FileText, Loader2, MonitorSmartphone, Palette, Pencil, RefreshCw, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Download, FileText, Loader2, Mail, MonitorSmartphone, Palette, Pencil, RefreshCw, TriangleAlert } from "lucide-react";
+import { CoverLetterPanel } from "./cover-letter-panel";
 import { EditPanel } from "./edit-panel";
 import { DesignPanel } from "./design-panel";
 import { PreviewPane } from "./preview-pane";
@@ -46,18 +47,22 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
   const title = useResumeStore((s) => s.resume.title);
   const [menuOpen, setMenuOpen] = useState(false);
   const [designOpen, setDesignOpen] = useState(false);
+  const [coverOpen, setCoverOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const designRef = useRef<HTMLDivElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onPointerDown(e: PointerEvent) {
       if (menuOpen && !menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
       if (designOpen && !designRef.current?.contains(e.target as Node)) setDesignOpen(false);
+      if (coverOpen && !coverRef.current?.contains(e.target as Node)) setCoverOpen(false);
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setMenuOpen(false);
         setDesignOpen(false);
+        setCoverOpen(false);
       }
     }
     document.addEventListener("pointerdown", onPointerDown);
@@ -66,7 +71,7 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [menuOpen, designOpen]);
+  }, [menuOpen, designOpen, coverOpen]);
 
   async function exportPdf() {
     await saveNow(store);
@@ -106,6 +111,32 @@ function Toolbar({ mobileTab, onMobileTab }: { mobileTab: "edit" | "preview"; on
       <SaveStatus />
 
       <div className="ml-auto flex items-center gap-2">
+        <div ref={coverRef} className="relative">
+          <button
+            type="button"
+            className="btn btn-secondary h-9 px-3 text-[13px]"
+            aria-haspopup="dialog"
+            aria-expanded={coverOpen}
+            onClick={() => {
+              setDesignOpen(false);
+              setMenuOpen(false);
+              setCoverOpen((v) => !v);
+            }}
+          >
+            <Mail size={15} />
+            Cover letter
+          </button>
+          {coverOpen && (
+            <div
+              role="dialog"
+              aria-label="Cover letter"
+              className="absolute right-0 top-full z-30 mt-1.5 w-[min(92vw,520px)] rounded-card border border-line bg-surface shadow-[0_16px_40px_-12px_rgba(21,24,26,0.35)]"
+            >
+              <CoverLetterPanel onClose={() => setCoverOpen(false)} />
+            </div>
+          )}
+        </div>
+
         <div ref={designRef} className="relative">
           <button type="button" className="btn btn-secondary h-9 px-3 text-[13px]" aria-haspopup="dialog" aria-expanded={designOpen} onClick={() => setDesignOpen((v) => !v)}>
             <Palette size={15} />
