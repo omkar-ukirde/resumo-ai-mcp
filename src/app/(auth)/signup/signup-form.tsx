@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { PASSWORD_MIN, passwordHint } from "@/lib/validation/auth";
+import { TurnstileWidget } from "./turnstile-widget";
 
 async function readError(response: Response): Promise<string> {
   try {
@@ -23,8 +24,10 @@ export function SignUpForm({ next, googleEnabled }: { next: string; googleEnable
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   const hint = passwordHint(password);
 
@@ -37,7 +40,12 @@ export function SignUpForm({ next, googleEnabled }: { next: string; googleEnable
     const response = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({
+        name,
+        email,
+        password,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      }),
     });
     if (!response.ok) {
       setError(await readError(response));
@@ -128,6 +136,8 @@ export function SignUpForm({ next, googleEnabled }: { next: string; googleEnable
             </p>
           )}
         </div>
+
+        <TurnstileWidget siteKey={turnstileSiteKey} onToken={setTurnstileToken} />
 
         <p role="alert" aria-live="polite" className="min-h-5 text-sm text-danger">
           {error}

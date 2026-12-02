@@ -4,6 +4,7 @@ import { normalizeParsedResume } from "@/lib/ai/normalize";
 import { runAiTask } from "@/lib/ai/router";
 import { AI_TASKS, isAiTaskName, type AiTaskName } from "@/lib/ai/tasks";
 import { getUserDailyAiUsage } from "@/lib/ai/usage";
+import { assertRateLimit } from "@/lib/rate-limit";
 
 const MAX_AI_BODY_BYTES = 200_000;
 
@@ -22,6 +23,7 @@ async function executeTask<K extends AiTaskName>(task: K, request: Request, user
 
 export const POST = handle(async (request, { params }) => {
   const user = await requireUser();
+  assertRateLimit(`ai:${user.id}`, 10, 60_000, "Slow down — you can run up to 10 AI actions per minute.");
   const { task } = await params;
   if (!isAiTaskName(task)) {
     throw badRequest(`Unknown AI task "${task}".`);

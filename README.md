@@ -32,6 +32,7 @@ Prefer Docker or a hosted Postgres? Set `DATABASE_URL` and skip `db:start`
 | `npm run dev` / `build` / `start` | Next.js dev server, production build, production server |
 | `npm run lint` / `typecheck` / `test` | ESLint, `tsc --noEmit`, Vitest |
 | `npm run e2e` | Playwright end-to-end tests (reuses a running dev server; starts one in CI) |
+| `npm run eval` | AI eval harness (default mock dry-run; pass `-- --live --k=3` to benchmark configured routes) |
 | `npm run check` | typecheck + lint + unit tests in one go |
 | `npm run db:start` / `db:stop` | Start / stop the project-local Postgres |
 | `npm run db:migrate` | Apply migrations (`migrate deploy` — safe everywhere) |
@@ -69,18 +70,27 @@ src/proxy.ts            optimistic route protection (real authz lives in the DAL
 src/generated/prisma    generated client (git-ignored; postinstall regenerates it)
 src/lib/resume/         resume schema (single source of truth), text export, field specs
 src/lib/resumes/        resume service (optimistic concurrency, snapshots, limits)
+src/lib/ai/             multi-model gateway (router, circuit breaker, AES-GCM crypto, prompts, eval graders)
+src/lib/parsers/        LinkedIn ZIP CSV, PDF (unpdf), DOCX (mammoth), local fallback parser
+src/lib/ats/            deterministic keyword/synonym matcher and ATS structure scorer
 src/components/resume/  the document renderer, its print-first stylesheet, template registry
-src/components/editor/  editor UI, per-instance store, autosave, design panel
-e2e/                    Playwright tests, including the ATS readability check
+src/components/editor/  editor UI, per-instance store, autosave, design/ATS/cover-letter panels
+e2e/                    Playwright tests (auth, editor, ATS PDF order, admin gateway, import, AI assistant, ATS tailor)
+scripts/eval/           eval harness runner (`npm run eval`)
 scripts/pdf/            print-to-PDF helpers (headless Chromium + text extraction)
-src/app/api/            route handlers
+samples/fixtures/       anonymized golden fixtures for unit tests and evals
 ```
+
+## Features
+
+- **Import (`/import`)**: LinkedIn Data Export `.zip` (parsed deterministically at zero AI cost), LinkedIn "Save to PDF", standard PDF/DOCX/TXT, or pasted text with a live review screen before creating the resume.
+- **Editor (`/resumes/[id]`)**: Live scaled preview, drag-and-drop reordering, optimistic-concurrency autosave, 5 ATS-verified templates, 4 self-hosted fonts, PDF & `.txt` export.
+- **AI writing assistant**: Inline summary drafter, per-bullet before/after improver, and grounded cover letter generator — all constrained by facts-only prompts.
+- **ATS check & tailoring**: Instant zero-cost keyword/structure scoring against a pasted job description, plus one-click AI bullet tailoring and honest skill placement suggestions.
+- **AI Gateway (`/admin`)**: Admin-only console to manage providers (OpenAI, Google Gemini, Groq, Anthropic, or OpenAI-compatible such as Ollama / LiteLLM proxy), AES-256-GCM encrypted API keys, per-task fallback chains, live model ping tests, circuit breakers, and cost/latency logs.
+- **SaaS guardrails (`/settings`)**: Free-tier quotas (3 resumes, 20 AI calls/day), sliding-window rate limits, optional Cloudflare Turnstile on signup, email verification, and security headers.
 
 ## Environment
 
 See `.env.example`. Secrets never leave the server: API keys for model providers come from env
-vars or from `/admin` (stored AES-encrypted with `ENCRYPTION_KEY`).
-
-## Status
-
-Being built in slices; see the commit history (`feat:` commits, one per slice).
+vars or from `/admin` (stored AES-256-GCM encrypted with `ENCRYPTION_KEY`).

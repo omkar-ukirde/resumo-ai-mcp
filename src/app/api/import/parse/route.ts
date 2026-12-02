@@ -9,6 +9,7 @@ import { extractDocxText } from "@/lib/parsers/docx";
 import { parseLinkedInZip } from "@/lib/parsers/linkedin-zip";
 import { parseResumeLocally } from "@/lib/parsers/local-parse";
 import { extractPdfText, looksLikeLinkedInPdf } from "@/lib/parsers/pdf";
+import { assertRateLimit } from "@/lib/rate-limit";
 
 const jsonImportSchema = z
   .object({
@@ -79,6 +80,7 @@ async function parseTextWithAiOrLocal(
 
 export const POST = handle(async (request) => {
   const user = await requireUser();
+  assertRateLimit(`import:${user.id}`, 15, 10 * 60_000, "Too many imports in a short time. Please try again in a few minutes.");
   const contentType = request.headers.get("content-type") ?? "";
 
   if (contentType.includes("multipart/form-data")) {
